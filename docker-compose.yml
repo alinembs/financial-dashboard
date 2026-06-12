@@ -41,6 +41,44 @@ services:
         condition: service_healthy
     networks:
       - financial_net
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: financial_api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: postgresql://${POSTGRES_USER:-finance_user}:${POSTGRES_PASSWORD:-finance_pass_2024}@postgres:5432/${POSTGRES_DB:-financeiro}
+      JWT_SECRET: ${JWT_SECRET:-change_me_in_production_32chars!!}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change_refresh_secret_32chars!!!!}
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - financial_net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3001/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+    image: financas-frontend:latest
+    container_name: financas-frontend
+    ports:
+      - "80:80"
+    restart: unless-stopped
+
 
 volumes:
   postgres_data:

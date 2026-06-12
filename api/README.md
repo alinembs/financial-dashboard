@@ -1,0 +1,62 @@
+# 💰 Painel Financeiro — API REST
+
+Node.js + Express · JWT · PostgreSQL · Docker
+
+## Setup rápido
+
+```bash
+# Na raiz do projeto (financial-dashboard/)
+cp .env.example .env      # Edite JWT_SECRET e JWT_REFRESH_SECRET
+
+docker compose up -d      # Sobe postgres + api + pgadmin
+docker compose ps         # Aguarde "healthy" em ambos
+```
+
+## Endpoints
+
+Base URL: `http://localhost:3001/api/v1`
+
+| Método | Rota | Auth | Descrição |
+|--------|------|------|-----------|
+| POST | `/auth/register` | ❌ | Criar conta |
+| POST | `/auth/login` | ❌ | Login → tokens |
+| POST | `/auth/refresh` | ❌ | Renovar access_token |
+| POST | `/auth/logout` | ❌ | Invalidar refresh_token |
+| GET | `/categories` | ✅ | Listar categorias |
+| POST | `/categories` | ✅ | Criar categoria |
+| PUT | `/categories/:id` | ✅ | Editar categoria |
+| DELETE | `/categories/:id` | ✅ | Excluir categoria |
+| GET | `/payment-methods` | ✅ | Listar formas de pagamento |
+| POST | `/payment-methods` | ✅ | Criar forma de pagamento |
+| PUT | `/payment-methods/:id` | ✅ | Editar |
+| DELETE | `/payment-methods/:id` | ✅ | Excluir |
+| GET | `/transactions` | ✅ | Listar com filtros |
+| POST | `/transactions` | ✅ | Criar (chama PL/pgSQL para parcelamentos) |
+| PUT | `/transactions/:id` | ✅ | Editar |
+| DELETE | `/transactions/:id` | ✅ | Excluir |
+| DELETE | `/transactions/group/:id` | ✅ | Excluir grupo de parcelas |
+| GET | `/dashboard/summary` | ✅ | Resumo financeiro do mês |
+
+## Fluxo de autenticação
+
+```bash
+# 1. Login
+curl -X POST http://localhost:3001/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"demo@financeiro.local","password":"demo1234"}'
+
+# Response → salve access_token e refresh_token
+
+# 2. Usar endpoint protegido
+curl http://localhost:3001/api/v1/dashboard/summary?month=2026-06 \
+  -H "Authorization: Bearer <access_token>"
+```
+
+## Variáveis de filtro em /transactions
+
+| Query param | Exemplo | Descrição |
+|---|---|---|
+| `month` | `2026-06` | Filtra por mês YYYY-MM |
+| `type` | `subscription` | single / subscription / installment |
+| `category_id` | `uuid` | UUID da categoria |
+| `payment_method_id` | `uuid` | UUID da forma de pagamento |

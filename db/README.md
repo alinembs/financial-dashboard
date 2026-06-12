@@ -1,4 +1,4 @@
-# 💰 Painel Financeiro Pessoal — Parte 1: Banco de Dados
+# 💰 Painel Financeiro Pessoal — Banco de Dados
 
 > PostgreSQL 15 em Docker com schema completo, views, funções PL/pgSQL e dados iniciais.
 
