@@ -67,7 +67,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Finanças — Controle Brutalista" },
+      { title: "Lupa Finanças— Controle Brutalista" },
       { name: "description", content: "Controle financeiro pessoal com identidade neo-brutalista." },
     ],
     links: [

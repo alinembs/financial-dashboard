@@ -1,4 +1,4 @@
-# Finanças Brutais — Frontend
+# LUPA Finanças — Frontend
 
 SPA Neo-Brutalista para controle financeiro pessoal.
 

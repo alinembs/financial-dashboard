@@ -21,7 +21,8 @@ export function Header({ month, onPrevMonth, onNextMonth, onNewTransaction }: He
       <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 md:flex-row md:items-center md:justify-between md:px-6">
         <div className="flex items-center gap-4">
           <Link to="/dashboard" className="font-display text-xl font-bold uppercase tracking-tight">
-            Finanças<span className="text-accent-yellow">.</span>Brutais
+            <span style={{ color: "#F5D800" }}>Lupa</span>
+              <span style={{ color: "#F0F0F0" }}>Finanças</span>
           </Link>
         </div>
 
