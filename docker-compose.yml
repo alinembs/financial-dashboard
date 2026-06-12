@@ -5,6 +5,8 @@ services:
     image: postgres:15-alpine
     container_name: financial_db
     restart: unless-stopped
+    env_file:
+      - .env
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-financeiro}
       POSTGRES_USER: ${POSTGRES_USER:-finance_user}
@@ -27,6 +29,8 @@ services:
     image: dpage/pgadmin4:latest
     container_name: financial_pgadmin
     restart: unless-stopped
+    env_file:
+      - .env
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@financeiro.local}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-pgadmin_pass_2024}
@@ -41,19 +45,22 @@ services:
         condition: service_healthy
     networks:
       - financial_net
+
   api:
     build:
       context: ./api
       dockerfile: Dockerfile
     container_name: financial_api
     restart: unless-stopped
+    env_file:
+      - .env
     environment:
       NODE_ENV: production
       PORT: 3001
       DATABASE_URL: postgresql://${POSTGRES_USER:-finance_user}:${POSTGRES_PASSWORD:-finance_pass_2024}@postgres:5432/${POSTGRES_DB:-financeiro}
-      JWT_SECRET: ${JWT_SECRET:-change_me_in_production_32chars!!}
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change_refresh_secret_32chars!!!!}
-      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      JWT_SECRET: ${JWT_SECRET:-CHANGE_ME_use_32plus_random_chars}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-CHANGE_ME_refresh_32plus_random}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:80}
     ports:
       - "3001:3001"
     depends_on:
@@ -66,13 +73,16 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
+      start_period: 10s
       
   frontend:
+    env_file:
+      - .env
     build:
-      context: .
+      context: ./frontend
       dockerfile: Dockerfile
       args:
-        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3001/api/v1}
     image: financas-frontend:latest
     container_name: financas-frontend
     ports:
