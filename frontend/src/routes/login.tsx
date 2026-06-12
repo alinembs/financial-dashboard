@@ -21,7 +21,8 @@ function LoginPage() {
     setError(null);
     try {
       const { data } = await api.post<AuthResponse>("/auth/login", { email, password });
-      setToken(data.token);
+      setToken(data.access_token);
+
       navigate({ to: "/dashboard" });
     } catch (err: any) {
       setError(err?.response?.data?.message ?? "Falha no login");

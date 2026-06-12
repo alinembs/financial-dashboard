@@ -6,9 +6,13 @@ export const getToken = () =>
   typeof window !== "undefined" ? localStorage.getItem(TOKEN_KEY) : null;
 
 export const setToken = (token: string) => {
-  if (typeof window !== "undefined") localStorage.setItem(TOKEN_KEY, token);
+  if (typeof window === "undefined") return;
+  if (!token) {
+    console.error("[api] setToken chamado com valor vazio:", token);
+    return ; 
+  }
+  localStorage.setItem(TOKEN_KEY, token);
 };
-
 export const clearToken = () => {
   if (typeof window !== "undefined") localStorage.removeItem(TOKEN_KEY);
 };

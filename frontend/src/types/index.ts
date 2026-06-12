@@ -1,7 +1,6 @@
 export interface User {
   id: string;
   email: string;
-  name?: string;
 }
 
 export interface Category {
@@ -50,6 +49,7 @@ export interface InstallmentGroup {
 }
 
 export interface AuthResponse {
-  token: string;
+  access_token: string;
+  refresh_token: string;
   user: User;
 }
