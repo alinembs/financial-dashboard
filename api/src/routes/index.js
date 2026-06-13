@@ -1,11 +1,12 @@
 import { Router } from 'express';
 import { validate } from '../middlewares/validate.js';
 import { authenticate } from '../middlewares/auth.js';
-import * as authCtrl from '../controllers/auth.controller.js';
-import * as catCtrl  from '../controllers/category.controller.js';
-import * as pmCtrl   from '../controllers/paymentMethod.controller.js';
-import * as txCtrl   from '../controllers/transaction.controller.js';
-import * as dashCtrl from '../controllers/dashboard.controller.js';
+import * as authCtrl  from '../controllers/auth.controller.js';
+import * as catCtrl   from '../controllers/category.controller.js';
+import * as pmCtrl    from '../controllers/paymentMethod.controller.js';
+import * as txCtrl    from '../controllers/transaction.controller.js';
+import * as dashCtrl  from '../controllers/dashboard.controller.js';
+import * as instCtrl  from '../controllers/installments.controller.js';
 import { registerSchema, loginSchema, refreshSchema } from '../validators/auth.validators.js';
 import { createCategorySchema, updateCategorySchema } from '../validators/category.validators.js';
 import { createPaymentMethodSchema, updatePaymentMethodSchema } from '../validators/paymentMethod.validators.js';
@@ -35,13 +36,17 @@ router.put   ('/payment-methods/:id', validate(updatePaymentMethodSchema), pmCtr
 router.delete('/payment-methods/:id', pmCtrl.remove);
 
 // Transactions
-router.get   ('/transactions',                                  txCtrl.list);
+router.get   ('/transactions',     txCtrl.list);
 router.post  ('/transactions',     validate(createTransactionSchema), txCtrl.create);
 router.put   ('/transactions/:id', validate(updateTransactionSchema), txCtrl.update);
 router.delete('/transactions/:id', txCtrl.remove);
 router.delete('/transactions/group/:installment_group_id', txCtrl.removeGroup);
 
 // Dashboard
-router.get('/dashboard/summary', dashCtrl.summary);
+router.get('/dashboard/summary',            dashCtrl.summary);
+router.get('/dashboard/monthly-variation',  dashCtrl.monthlyVariation);
+
+// Installments
+router.get('/installments', instCtrl.listByMonth);
 
 export default router;
