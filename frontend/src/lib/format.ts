@@ -24,3 +24,22 @@ export function formatDate(value: string | Date | null | undefined): string {
 
 export const ymKey = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+
+
+export function fmtDate(dateStr: string): string {
+  if (!dateStr) return "—";
+  try {
+    const [y, m, d] = dateStr.slice(0, 10).split("-");
+    return `${d}/${m}/${y}`;
+  } catch {
+    return dateStr;
+  }
+}
+export function fmtBRL(value: number): string {
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    minimumFractionDigits: 2,
+  }).format(value);
+}
+

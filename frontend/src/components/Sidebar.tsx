@@ -1,0 +1,105 @@
+import { Link, useRouterState } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import type { DashboardOverview } from "@/types";
+
+const NAV_ITEMS = [
+  { to: "/dashboard", icon: "📊", label: "Dashboard" },
+  { to: "/savings", icon: "🐷", label: "Porquinhos", alertKey: "goals_near_completion" as const },
+  { to: "/debts", icon: "💳", label: "Dívidas", alertKey: "physical_debts_due_soon" as const },
+  { to: "/income", icon: "💰", label: "Receitas" },
+  { to: "/settings", icon: "⚙️", label: "Configurações" },
+] as const;
+
+export function Sidebar() {
+  const { location } = useRouterState();
+  const pathname = location.pathname;
+
+  const overviewQ = useQuery({
+    queryKey: ["dashboard-overview"],
+    queryFn: async () => (await api.get<DashboardOverview>("/dashboard/overview")).data,
+    staleTime: 60_000,
+  });
+  const alerts = overviewQ.data?.alerts;
+
+  const debtAlert =
+    (alerts?.physical_debts_due_soon ?? 0) + (alerts?.legal_debts_due_soon ?? 0) > 0;
+
+  function hasAlert(key?: keyof typeof alerts) {
+    if (!key || !alerts) return false;
+    return (alerts[key] ?? 0) > 0;
+  }
+
+  return (
+    <>
+      {/* ── Desktop Sidebar ─────────────────────────────────────────────── */}
+      <aside className="hidden md:flex flex-col w-56 min-h-screen border-r-2 border-border-brut bg-bg-card fixed left-0 top-0 z-40">
+        <div className="p-5 border-b-2 border-border-brut">
+          <span className="font-display text-xl font-bold text-accent-yellow tracking-tight">
+            LUPA
+          </span>
+          <span className="font-display text-xl font-bold text-text-primary"> FINANÇAS</span>
+        </div>
+        <nav className="flex flex-col gap-1 p-3 flex-1">
+          {NAV_ITEMS.map((item) => {
+            const active = pathname.startsWith(item.to);
+            const showAlert = item.to === "/debts" ? debtAlert : hasAlert(item.alertKey as any);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={[
+                  "flex items-center gap-3 px-3 py-2.5 font-display font-bold uppercase text-xs tracking-wider transition-all relative",
+                  active
+                    ? "bg-accent-yellow text-bg-base border-l-4 border-bg-base"
+                    : "text-text-muted hover:text-text-primary hover:bg-bg-base",
+                ].join(" ")}
+              >
+                <span className="text-base">{item.icon}</span>
+                <span>{item.label}</span>
+                {showAlert && (
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 w-2 h-2 bg-accent-red" />
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+      </aside>
+
+      {/* ── Mobile Bottom Nav ───────────────────────────────────────────── */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-bg-card border-t-2 border-border-brut flex">
+        {NAV_ITEMS.filter((n) => n.to !== "/settings").map((item) => {
+          const active = pathname.startsWith(item.to);
+          const showAlert = item.to === "/debts" ? debtAlert : hasAlert(item.alertKey as any);
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              className={[
+                "flex-1 flex flex-col items-center justify-center py-2 gap-0.5 relative",
+                active ? "bg-accent-yellow text-bg-base" : "text-text-muted",
+              ].join(" ")}
+            >
+              <span className="text-lg">{item.icon}</span>
+              <span className="font-display font-bold uppercase text-[9px] tracking-wider">
+                {item.label}
+              </span>
+              {showAlert && (
+                <span className="absolute top-1 right-1/4 w-2 h-2 bg-accent-red" />
+              )}
+            </Link>
+          );
+        })}
+      </nav>
+    </>
+  );
+}
+
+export function AppLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen bg-bg-base">
+      <Sidebar />
+      <main className="md:ml-56 pb-20 md:pb-0">{children}</main>
+    </div>
+  );
+}
