@@ -81,7 +81,7 @@ export function TransactionsList({ items }: { items: Transaction[] }) {
           <div className="min-w-0">
             <div className="font-display text-sm font-bold uppercase">{t.description}</div>
             <div className="mt-0.5 flex flex-wrap gap-2 font-mono text-xs text-text-muted">
-              <span>{formatDate(t.date)}</span>
+              <span>{formatDate(t.due_date ?? t.date)}</span>
               {t.category && (
                 <span className="inline-flex items-center gap-1">
                   ·

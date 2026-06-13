@@ -13,7 +13,7 @@ export function CategoryPie({ data }: { data: Datum[] }) {
   }
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-      <div className="h-64">
+      <div style={{ width: '100%', height: 300 }}>
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie

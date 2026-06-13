@@ -43,7 +43,7 @@ export interface InstallmentGroup {
   total_installments: number;
   current_installment: number;
   installment_amount: number;
-  next_due_date: string;
+  next_due_date: string | null;
   payment_method?: PaymentMethod;
   category?: Category;
 }
