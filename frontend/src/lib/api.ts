@@ -18,7 +18,7 @@ export const clearToken = () => {
 };
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? "http://localhost:3001/api/v1",
+  baseURL: import.meta.env.VITE_API_URL ?? "http://192.168.59.134:3001/api/v1",
   headers: { "Content-Type": "application/json" },
 });
 

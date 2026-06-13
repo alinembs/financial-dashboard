@@ -102,7 +102,7 @@ function Dashboard() {
   }, [transactions, categories]);
 
   const monthlyVariation = monthlyVariationQ.data ?? [];
-
+  //
   function prevMonth() {
     setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1));
   }

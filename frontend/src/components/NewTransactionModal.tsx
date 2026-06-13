@@ -59,7 +59,7 @@ export function NewTransactionModal({ open, onClose }: Props) {
         category_id: categoryId,
         payment_method_id: paymentMethodId,
       };
-      if (type === "installment") payload.installments = Number(installments);
+      if (type === "installment") payload.installments_count = Number(installments);
       return (await api.post("/transactions", payload)).data;
     },
     onSuccess: () => {
