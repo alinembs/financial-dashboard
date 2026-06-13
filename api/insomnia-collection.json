@@ -11,7 +11,12 @@
       "data": {
         "base_url": "http://localhost:3001/api/v1",
         "access_token": "",
-        "refresh_token": ""
+        "refresh_token": "",
+        "legal_debt_id": "",
+        "physical_debt_id": "",
+        "savings_goal_id": "",
+        "income_id": "",
+        "income_category_id": ""
       }
     },
     {
@@ -300,140 +305,1046 @@
       ]
     },
     {
-      "_id": "fld_legal_debt",
+      "_id": "fld_0006",
       "_type": "request_group",
       "parentId": "wrk_01",
-      "name": "⚖️ Legal Debt"
+      "name": "⚖️ Legal Debts"
     },
     {
-      "_id": "req_legal_debt_list",
+      "_id": "req_0007",
       "_type": "request",
-      "parentId": "fld_legal_debt",
-      "name": "List Legal Debt Transactions",
+      "parentId": "fld_0006",
+      "name": "List Legal Debts",
       "method": "GET",
-      "url": "{{ _.base_url }}/legal-debts?month=2026-06",
+      "url": "{{base_url}}/legal-debts?status=active&type=loan",
+      "description": "status: active|paid|defaulted|cancelled|renegotiated · type: loan|financing|credit_card|overdraft|other",
       "headers": [
-        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" }
-      ]
-    },
-    {
-      "_id": "req_legal_debt_create",
-      "_type": "request",
-      "parentId": "fld_legal_debt",
-      "name": "Create Legal Debt Transaction",
-      "method": "POST",
-      "url": "{{ _.base_url }}/legal-debts",
-      "headers": [
-        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" },
-        { "name": "Content-Type", "value": "application/json" }
-      ],
-      "body": {
-        "mimeType": "application/json",
-        "text": "{\"description\":\"Multa de Trânsito\",\"amount\":150.00,\"date\":\"2026-06-10\",\"due_date\":\"2026-07-10\"}"
-      }
-    },
-    {
-      "_id": "req_legal_debt_update",
-      "_type": "request",
-      "parentId": "fld_legal_debt",
-      "name": "Update Legal Debt Transaction (marcar pago)",
-      "method": "PUT",
-      "url": "{{ _.base_url }}/legal-debts/:id",
-      "headers": [
-        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" },
-        { "name": "Content-Type", "value": "application/json" }
-      ],
-      "body": { "mimeType": "application/json", "text": "{\"is_paid\":true}" }
-    },
-    {
-      "_id": "req_legal_debt_delete",
-      "_type": "request",
-      "parentId": "fld_legal_debt",
-      "name": "Delete Legal Debt Transaction",
-      "method": "DELETE",
-      "url": "{{ _.base_url }}/legal-debts/:id",
-      "headers": [
-        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" }
-      ]
-    },
-    {
-      "_id": "req_legal_debt_id",
-      "_type": "request",
-      "parentId": "fld_legal_debt",
-      "name": "List Legal Debt Transactions",
-      "method": "GET",
-      "url": "{{ _.base_url }}/legal-debts/:id",
-      "headers": [
-        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" }
-      ]
-    },
-    {
-      "_id": "req_legal_debt_pay",
-      "_type": "request",
-      "parentId": "fld_legal_debt",
-      "name": "Pay Legal Debt Transaction",
-      "method": "POST",
-      "url": "{{ _.base_url }}/legal-debts/:id/pay",
-      "headers": [
-        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" },
-        { "name": "Content-Type", "value": "application/json" }
-      ],
-      "body": {
-        "mimeType": "application/json",
-        "text": "{\"amount\":150.00,\"payment_method_id\":\":payment_method_id\",\"date\":\"2026-06-15\"}"
-      }
-    },
-    {
-      "_id": "req_legal_debt_payments",
-      "_type": "request",
-      "parentId": "fld_legal_debt",
-      "name": "List Legal Debt Payments",
-      "method": "GET",
-      "url": "{{ _.base_url }}/legal-debts/:id/payments",
-      "headers": [
-        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" }
-      ]
-    },
         {
-      "_id": "req_create)legal_debt_payments",
-      "_type": "request",
-      "parentId": "fld_legal_debt",
-      "name": "Create Legal Debt Payments",
-      "method": "POST",
-      "url": "{{ _.base_url }}/legal-debts/:id/payments",
-     "headers": [
-        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" },
-        { "name": "Content-Type", "value": "application/json" }
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
       ],
+      "authentication": {},
+      "body": {},
+      "parameters": []
+    },
+    {
+      "_id": "req_0008",
+      "_type": "request",
+      "parentId": "fld_0006",
+      "name": "Get Summary",
+      "method": "GET",
+      "url": "{{base_url}}/legal-debts/summary",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {},
+      "parameters": []
+    },
+    {
+      "_id": "req_0009",
+      "_type": "request",
+      "parentId": "fld_0006",
+      "name": "Get Upcoming Alerts (7 dias)",
+      "method": "GET",
+      "url": "{{base_url}}/legal-debts/alerts/upcoming",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {},
+      "parameters": []
+    },
+    {
+      "_id": "req_0010",
+      "_type": "request",
+      "parentId": "fld_0006",
+      "name": "Create Legal Debt",
+      "method": "POST",
+      "url": "{{base_url}}/legal-debts",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
       "body": {
         "mimeType": "application/json",
-        "text": "{\"installment_number\":150.00,\"amount_paid\":\":note\",\"payment_date\":\"2026-06-15\"}"
-      }
-    },
-    
-
-    {
-      "_id": "req_legal_debt_alerts",
-      "_type": "request",
-      "parentId": "fld_legal_debt",
-      "name": "List Legal Debt Alerts",
-      "method": "GET",
-      "url": "{{ _.base_url }}/legal-debts/:id/alerts",
-      "headers": [
-        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" }
-      ]
+        "text": "{\n  \"institution_name\": \"Banco do Brasil\",\n  \"debt_type\": \"financing\",\n  \"contracted_amount\": 25000.0,\n  \"total_installments\": 48,\n  \"installment_amount\": 625.5,\n  \"due_day\": 10,\n  \"interest_rate\": 1.8,\n  \"notes\": \"Financiamento veículo\"\n}"
+      },
+      "parameters": []
     },
     {
-      "_id": "req_legal_debt_filtros",
+      "_id": "req_0011",
       "_type": "request",
-      "parentId": "fld_legal_debt",
-      "name": "List Legal Debt Filtros (categorias e métodos de pagamento)",
+      "parentId": "fld_0006",
+      "name": "Get by ID",
       "method": "GET",
-      "url": "{{ _.base_url }}/legal-debts/filtros",
+      "url": "{{base_url}}/legal-debts/{{legal_debt_id}}",
+      "description": "",
       "headers": [
-        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" }
-      ]
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {},
+      "parameters": []
     },
-    {}
+    {
+      "_id": "req_0012",
+      "_type": "request",
+      "parentId": "fld_0006",
+      "name": "Update Legal Debt",
+      "method": "PUT",
+      "url": "{{base_url}}/legal-debts/{{legal_debt_id}}",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"notes\": \"Renegociado Jun/2026\",\n  \"due_day\": 15,\n  \"status\": \"renegotiated\"\n}"
+      },
+      "parameters": []
+    },
+    {
+      "_id": "req_0013",
+      "_type": "request",
+      "parentId": "fld_0006",
+      "name": "Delete (Cancel)",
+      "method": "DELETE",
+      "url": "{{base_url}}/legal-debts/{{legal_debt_id}}",
+      "description": "Soft delete → status = 'cancelled'",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {},
+      "parameters": []
+    },
+    {
+      "_id": "req_0014",
+      "_type": "request",
+      "parentId": "fld_0006",
+      "name": "Pay Installment",
+      "method": "POST",
+      "url": "{{base_url}}/legal-debts/{{legal_debt_id}}/pay",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"installment_number\": 1,\n  \"amount_paid\": 625.5,\n  \"payment_date\": \"2026-06-10\",\n  \"note\": \"Parcela 1 quitada\"\n}"
+      },
+      "parameters": []
+    },
+    {
+      "_id": "req_0015",
+      "_type": "request",
+      "parentId": "fld_0006",
+      "name": "List Payments",
+      "method": "GET",
+      "url": "{{base_url}}/legal-debts/{{legal_debt_id}}/payments?page=1&limit=20",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {},
+      "parameters": []
+    },
+    {
+      "_id": "fld_0016",
+      "_type": "request_group",
+      "parentId": "wrk_01",
+      "name": "🤝 Physical Debts"
+    },
+    {
+      "_id": "req_0017",
+      "_type": "request",
+      "parentId": "fld_0016",
+      "name": "List Physical Debts",
+      "method": "GET",
+      "url": "{{base_url}}/physical-debts?status=active",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {},
+      "parameters": []
+    },
+    {
+      "_id": "req_0018",
+      "_type": "request",
+      "parentId": "fld_0016",
+      "name": "Get Upcoming Alerts (7 dias)",
+      "method": "GET",
+      "url": "{{base_url}}/physical-debts/alerts/upcoming",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {},
+      "parameters": []
+    },
+    {
+      "_id": "req_0019",
+      "_type": "request",
+      "parentId": "fld_0016",
+      "name": "Create Physical Debt",
+      "method": "POST",
+      "url": "{{base_url}}/physical-debts",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"Empréstimo João\",\n  \"contact\": \"joao@email.com\",\n  \"original_amount\": 1500.0,\n  \"due_date\": \"2026-07-01\",\n  \"notes\": \"Dinheiro emprestado para emergência\"\n}"
+      },
+      "parameters": []
+    },
+    {
+      "_id": "req_0020",
+      "_type": "request",
+      "parentId": "fld_0016",
+      "name": "Get by ID",
+      "method": "GET",
+      "url": "{{base_url}}/physical-debts/{{physical_debt_id}}",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {},
+      "parameters": []
+    },
+    {
+      "_id": "req_0021",
+      "_type": "request",
+      "parentId": "fld_0016",
+      "name": "Update Physical Debt",
+      "method": "PUT",
+      "url": "{{base_url}}/physical-debts/{{physical_debt_id}}",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"due_date\": \"2026-08-01\",\n  \"notes\": \"Prazo extendido\"\n}"
+      },
+      "parameters": []
+    },
+    {
+      "_id": "req_0022",
+      "_type": "request",
+      "parentId": "fld_0016",
+      "name": "Delete Physical Debt",
+      "method": "DELETE",
+      "url": "{{base_url}}/physical-debts/{{physical_debt_id}}?confirm=true",
+      "description": "?confirm=true obrigatório para dívidas ativas com saldo",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {},
+      "parameters": []
+    },
+    {
+      "_id": "req_0023",
+      "_type": "request",
+      "parentId": "fld_0016",
+      "name": "Add Payment",
+      "method": "POST",
+      "url": "{{base_url}}/physical-debts/{{physical_debt_id}}/pay",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"amount\": 500.0,\n  \"payment_date\": \"2026-06-13\",\n  \"note\": \"Primeira parte\"\n}"
+      },
+      "parameters": []
+    },
+    {
+      "_id": "req_0024",
+      "_type": "request",
+      "parentId": "fld_0016",
+      "name": "List Payments",
+      "method": "GET",
+      "url": "{{base_url}}/physical-debts/{{physical_debt_id}}/payments?page=1&limit=20",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {},
+      "parameters": []
+    },
+    {
+      "_id": "fld_0025",
+      "_type": "request_group",
+      "parentId": "wrk_01",
+      "name": "🐷 Savings Goals"
+    },
+    {
+      "_id": "req_0026",
+      "_type": "request",
+      "parentId": "fld_0025",
+      "name": "List Goals",
+      "method": "GET",
+      "url": "{{base_url}}/savings?status=active",
+      "description": "status: active | completed | cancelled",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {},
+      "parameters": []
+    },
+    {
+      "_id": "req_0027",
+      "_type": "request",
+      "parentId": "fld_0025",
+      "name": "Create Goal (com auto-aporte)",
+      "method": "POST",
+      "url": "{{base_url}}/savings",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"Viagem para Europa\",\n  \"description\": \"Férias 2027\",\n  \"icon\": \"airplane\",\n  \"color\": \"#4F98A3\",\n  \"target_amount\": 15000.0,\n  \"target_date\": \"2027-06-01\",\n  \"auto_contribution\": true,\n  \"auto_amount\": 1000.0,\n  \"auto_frequency\": \"monthly\"\n}"
+      },
+      "parameters": []
+    },
+    {
+      "_id": "req_0028",
+      "_type": "request",
+      "parentId": "fld_0025",
+      "name": "Create Goal (simples)",
+      "method": "POST",
+      "url": "{{base_url}}/savings",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"Reserva de Emergência\",\n  \"target_amount\": 10000.0,\n  \"auto_contribution\": false\n}"
+      },
+      "parameters": []
+    },
+    {
+      "_id": "req_0029",
+      "_type": "request",
+      "parentId": "fld_0025",
+      "name": "Get Goal by ID",
+      "method": "GET",
+      "url": "{{base_url}}/savings/{{savings_goal_id}}",
+      "description": "Retorna goal + histórico completo de transactions",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {},
+      "parameters": []
+    },
+    {
+      "_id": "req_0030",
+      "_type": "request",
+      "parentId": "fld_0025",
+      "name": "Update Goal",
+      "method": "PUT",
+      "url": "{{base_url}}/savings/{{savings_goal_id}}",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"Viagem Europa 2027\",\n  \"target_amount\": 18000.0\n}"
+      },
+      "parameters": []
+    },
+    {
+      "_id": "req_0031",
+      "_type": "request",
+      "parentId": "fld_0025",
+      "name": "Delete Goal",
+      "method": "DELETE",
+      "url": "{{base_url}}/savings/{{savings_goal_id}}",
+      "description": "confirm_withdrawal: true se houver saldo acumulado",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"confirm_withdrawal\": true\n}"
+      },
+      "parameters": []
+    },
+    {
+      "_id": "req_0032",
+      "_type": "request",
+      "parentId": "fld_0025",
+      "name": "Deposit",
+      "method": "POST",
+      "url": "{{base_url}}/savings/{{savings_goal_id}}/deposit",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"amount\": 1000.0,\n  \"note\": \"Depósito mensal\",\n  \"date\": \"2026-06-13\",\n  \"is_automatic\": false\n}"
+      },
+      "parameters": []
+    },
+    {
+      "_id": "req_0033",
+      "_type": "request",
+      "parentId": "fld_0025",
+      "name": "Withdraw",
+      "method": "POST",
+      "url": "{{base_url}}/savings/{{savings_goal_id}}/withdraw",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"amount\": 200.0,\n  \"note\": \"Emergência\",\n  \"date\": \"2026-06-13\"\n}"
+      },
+      "parameters": []
+    },
+    {
+      "_id": "req_0034",
+      "_type": "request",
+      "parentId": "fld_0025",
+      "name": "List Transactions",
+      "method": "GET",
+      "url": "{{base_url}}/savings/{{savings_goal_id}}/transactions?page=1&limit=20&type=deposit",
+      "description": "type: deposit | withdrawal",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {},
+      "parameters": []
+    },
+    {
+      "_id": "fld_0035",
+      "_type": "request_group",
+      "parentId": "wrk_01",
+      "name": "💰 Incomes"
+    },
+    {
+      "_id": "req_0036",
+      "_type": "request",
+      "parentId": "fld_0035",
+      "name": "List Incomes",
+      "method": "GET",
+      "url": "{{base_url}}/incomes?month=2026-06&type=salary&is_received=true",
+      "description": "month: YYYY-MM · type: salary|freelance|investment|rental|pension|gift|other · is_received: true|false",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {},
+      "parameters": []
+    },
+    {
+      "_id": "req_0037",
+      "_type": "request",
+      "parentId": "fld_0035",
+      "name": "Get Summary",
+      "method": "GET",
+      "url": "{{base_url}}/incomes/summary?month=2026-06",
+      "description": "Totais recebido/esperado · breakdown por tipo e categoria · tendência 12 meses · YoY",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {},
+      "parameters": []
+    },
+    {
+      "_id": "req_0038",
+      "_type": "request",
+      "parentId": "fld_0035",
+      "name": "Get Forecast",
+      "method": "GET",
+      "url": "{{base_url}}/incomes/forecast?limit=10",
+      "description": "Próximas receitas não recebidas ordenadas por data",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {},
+      "parameters": []
+    },
+    {
+      "_id": "req_0039",
+      "_type": "request",
+      "parentId": "fld_0035",
+      "name": "Create Income (avulso)",
+      "method": "POST",
+      "url": "{{base_url}}/incomes",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"type\": \"salary\",\n  \"description\": \"Salário Junho 2026\",\n  \"source\": \"Empresa X\",\n  \"amount\": 5000.0,\n  \"received_date\": \"2026-06-05\",\n  \"is_received\": true,\n  \"is_recurring\": false\n}"
+      },
+      "parameters": []
+    },
+    {
+      "_id": "req_0040",
+      "_type": "request",
+      "parentId": "fld_0035",
+      "name": "Create Income (recorrente)",
+      "method": "POST",
+      "url": "{{base_url}}/incomes",
+      "description": "Gera automaticamente 12 ocorrências futuras",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"type\": \"freelance\",\n  \"description\": \"Freela Mensal Design\",\n  \"source\": \"Cliente Y\",\n  \"amount\": 2000.0,\n  \"is_recurring\": true,\n  \"recurrence_frequency\": \"monthly\",\n  \"expected_date\": \"2026-07-01\",\n  \"is_received\": false\n}"
+      },
+      "parameters": []
+    },
+    {
+      "_id": "req_0041",
+      "_type": "request",
+      "parentId": "fld_0035",
+      "name": "Get Income by ID",
+      "method": "GET",
+      "url": "{{base_url}}/incomes/{{income_id}}",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {},
+      "parameters": []
+    },
+    {
+      "_id": "req_0042",
+      "_type": "request",
+      "parentId": "fld_0035",
+      "name": "Update (apply_to: this)",
+      "method": "PUT",
+      "url": "{{base_url}}/incomes/{{income_id}}",
+      "description": "apply_to: this | this_and_future | all",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"amount\": 2200.0,\n  \"notes\": \"Reajuste\",\n  \"apply_to\": \"this\"\n}"
+      },
+      "parameters": []
+    },
+    {
+      "_id": "req_0043",
+      "_type": "request",
+      "parentId": "fld_0035",
+      "name": "Update (apply_to: this_and_future)",
+      "method": "PUT",
+      "url": "{{base_url}}/incomes/{{income_id}}",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"amount\": 2500.0,\n  \"apply_to\": \"this_and_future\"\n}"
+      },
+      "parameters": []
+    },
+    {
+      "_id": "req_0044",
+      "_type": "request",
+      "parentId": "fld_0035",
+      "name": "Update (apply_to: all)",
+      "method": "PUT",
+      "url": "{{base_url}}/incomes/{{income_id}}",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"amount\": 2800.0,\n  \"apply_to\": \"all\"\n}"
+      },
+      "parameters": []
+    },
+    {
+      "_id": "req_0045",
+      "_type": "request",
+      "parentId": "fld_0035",
+      "name": "Delete (scope: this)",
+      "method": "DELETE",
+      "url": "{{base_url}}/incomes/{{income_id}}?scope=this",
+      "description": "scope: this | this_and_future | all",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {},
+      "parameters": []
+    },
+    {
+      "_id": "req_0046",
+      "_type": "request",
+      "parentId": "wrk_01",
+      "name": "Delete (scope: this_and_future)",
+      "method": "DELETE",
+      "url": "{{base_url}}/incomes/{{income_id}}?scope=this_and_future",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "\"fld_0035\""
+      },
+      "parameters": []
+    },
+    {
+      "_id": "req_0047",
+      "_type": "request",
+      "parentId": "wrk_01",
+      "name": "Delete (scope: all)",
+      "method": "DELETE",
+      "url": "{{base_url}}/incomes/{{income_id}}?scope=all",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "\"fld_0035\""
+      },
+      "parameters": []
+    },
+    {
+      "_id": "req_0048",
+      "_type": "request",
+      "parentId": "fld_0035",
+      "name": "Mark as Received",
+      "method": "PATCH",
+      "url": "{{base_url}}/incomes/{{income_id}}/mark-received",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"received_date\": \"2026-06-13\",\n  \"amount\": 2200.0\n}"
+      },
+      "parameters": []
+    },
+    {
+      "_id": "fld_0049",
+      "_type": "request_group",
+      "parentId": "fld_0035",
+      "name": "📂 Income Categories"
+    },
+    {
+      "_id": "req_0050",
+      "_type": "request",
+      "parentId": "fld_0049",
+      "name": "List Categories",
+      "method": "GET",
+      "url": "{{base_url}}/incomes/categories",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {},
+      "parameters": []
+    },
+    {
+      "_id": "req_0051",
+      "_type": "request",
+      "parentId": "fld_0049",
+      "name": "Create Category",
+      "method": "POST",
+      "url": "{{base_url}}/incomes/categories",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"Investimentos\",\n  \"color\": \"#6DAA45\",\n  \"icon\": \"trending-up\"\n}"
+      },
+      "parameters": []
+    },
+    {
+      "_id": "req_0052",
+      "_type": "request",
+      "parentId": "fld_0049",
+      "name": "Update Category",
+      "method": "PUT",
+      "url": "{{base_url}}/incomes/categories/{{income_category_id}}",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"Rendimentos\",\n  \"color\": \"#437A22\"\n}"
+      },
+      "parameters": []
+    },
+    {
+      "_id": "req_0053",
+      "_type": "request",
+      "parentId": "fld_0049",
+      "name": "Delete Category",
+      "method": "DELETE",
+      "url": "{{base_url}}/incomes/categories/{{income_category_id}}",
+      "description": "",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token}}"
+        }
+      ],
+      "authentication": {},
+      "body": {},
+      "parameters": []
+    }
   ]
 }
