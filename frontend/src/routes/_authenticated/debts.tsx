@@ -8,6 +8,7 @@ import { TabSwitcher } from "@/components/ui/TabSwitcher";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import type { PhysicalDebtor, LegalDebt } from "@/types";
+import { Sidebar } from "@/components/Sidebar";
 
 export const Route = createFileRoute("/_authenticated/debts")({
   ssr: false,
@@ -55,11 +56,10 @@ function PhysicalDebtorCard({ debtor }: { debtor: PhysicalDebtor }) {
         <div className="flex items-start justify-between">
           <h3 className="font-display font-bold uppercase text-sm">{debtor.name}</h3>
           <span
-            className={`font-display font-bold uppercase text-[10px] px-1.5 py-0.5 border ${
-              debtor.status === "paid"
-                ? "border-[#10B981] text-[#10B981]"
-                : "border-accent-red text-accent-red"
-            }`}
+            className={`font-display font-bold uppercase text-[10px] px-1.5 py-0.5 border ${debtor.status === "paid"
+              ? "border-[#10B981] text-[#10B981]"
+              : "border-accent-red text-accent-red"
+              }`}
           >
             {debtor.status === "paid" ? "Pago" : debtor.status === "renegotiated" ? "Reneg." : "Ativo"}
           </span>
@@ -234,11 +234,10 @@ function LegalDebtCard({ debt }: { debt: LegalDebt }) {
             <p className="font-mono text-xs text-text-muted capitalize">{debt.debt_type.replace("_", " ")}</p>
           </div>
           <span
-            className={`font-display font-bold uppercase text-[10px] px-1.5 py-0.5 border ${
-              debt.status === "paid"
-                ? "border-[#10B981] text-[#10B981]"
-                : "border-accent-red text-accent-red"
-            }`}
+            className={`font-display font-bold uppercase text-[10px] px-1.5 py-0.5 border ${debt.status === "paid"
+              ? "border-[#10B981] text-[#10B981]"
+              : "border-accent-red text-accent-red"
+              }`}
           >
             {debt.status}
           </span>
@@ -604,6 +603,7 @@ function DebtsPage() {
   const [legalFilter, setLegalFilter] = useState<"active" | "paid" | "defaulted">("active");
   const [newPhysOpen, setNewPhysOpen] = useState(false);
   const [newLegalOpen, setNewLegalOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const physQ = useQuery({
     queryKey: ["physical-debts", physFilter],
@@ -656,15 +656,24 @@ function DebtsPage() {
     <>
       <div className="border-b-2 border-border-brut px-4 py-4 flex items-center justify-between sticky top-0 bg-bg-base z-30">
         <h1 className="font-display font-bold text-xl uppercase tracking-tight">💳 Dívidas</h1>
-        {tab === "physical" ? (
-          <button className="brut-btn-primary text-sm py-2" onClick={() => setNewPhysOpen(true)}>
-            + Nova Dívida
+        <div className="flex items-center gap-2">
+          <button
+            className="brut-btn-secondary text-xs"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Abrir menu"
+          >
+            ☰ Menu
           </button>
-        ) : (
-          <button className="brut-btn-primary text-sm py-2" onClick={() => setNewLegalOpen(true)}>
-            + Nova Dívida
-          </button>
-        )}
+          {tab === "physical" ? (
+            <button className="brut-btn-primary text-sm py-2" onClick={() => setNewPhysOpen(true)}>
+              + Nova Dívida
+            </button>
+          ) : (
+            <button className="brut-btn-primary text-sm py-2" onClick={() => setNewLegalOpen(true)}>
+              + Nova Dívida
+            </button>
+          )}
+        </div>
       </div>
 
       <PageShell>
@@ -733,6 +742,18 @@ function DebtsPage() {
 
       {newPhysOpen && <NewPhysicalModal onClose={() => setNewPhysOpen(false)} />}
       {newLegalOpen && <NewLegalModal onClose={() => setNewLegalOpen(false)} />}
+      {
+        menuOpen && (
+          <div className="fixed inset-0 z-50">
+            <div
+              className="absolute inset-0 bg-black/60"
+              onClick={() => setMenuOpen(false)}
+              aria-hidden
+            />
+            <Sidebar />
+          </div>
+        )
+      }
     </>
   );
 }

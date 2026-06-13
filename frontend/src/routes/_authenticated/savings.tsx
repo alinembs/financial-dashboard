@@ -7,6 +7,7 @@ import { SavingsGoalCard } from "@/components/savings/SavingsGoalCard";
 import { GoalHistoryModal } from "@/components/savings/GoalHistoryModal";
 import { TabSwitcher } from "@/components/ui/TabSwitcher";
 import type { SavingsGoal } from "@/types";
+import { Sidebar } from "@/components/Sidebar";
 
 export const Route = createFileRoute("/_authenticated/savings")({
   ssr: false,
@@ -143,20 +144,18 @@ function NewGoalModal({ onClose }: { onClose: () => void }) {
               onClick={() => set("auto_contribution", !form.auto_contribution)}
             >
               <div
-                className={`px-3 py-1.5 font-display font-bold uppercase text-xs ${
-                  form.auto_contribution
+                className={`px-3 py-1.5 font-display font-bold uppercase text-xs ${form.auto_contribution
                     ? "bg-bg-card text-text-muted"
                     : "bg-accent-yellow text-bg-base"
-                }`}
+                  }`}
               >
                 Não
               </div>
               <div
-                className={`px-3 py-1.5 font-display font-bold uppercase text-xs border-l-2 border-border-brut ${
-                  form.auto_contribution
+                className={`px-3 py-1.5 font-display font-bold uppercase text-xs border-l-2 border-border-brut ${form.auto_contribution
                     ? "bg-accent-yellow text-bg-base"
                     : "bg-bg-card text-text-muted"
-                }`}
+                  }`}
               >
                 Sim
               </div>
@@ -219,6 +218,7 @@ function SavingsPage() {
   const [filter, setFilter] = useState<GoalStatus>("active");
   const [newGoalOpen, setNewGoalOpen] = useState(false);
   const [historyGoal, setHistoryGoal] = useState<SavingsGoal | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const goalsQ = useQuery({
     queryKey: ["savings-goals", filter],
@@ -238,10 +238,19 @@ function SavingsPage() {
     <>
       <div className="border-b-2 border-border-brut px-4 py-4 flex items-center justify-between sticky top-0 bg-bg-base z-30">
         <h1 className="font-display font-bold text-xl uppercase tracking-tight">🐷 Porquinhos</h1>
+        <div className="flex items-center gap-2">
+        <button
+          className="brut-btn-secondary text-xs"
+          onClick={() => setMenuOpen(true)}
+          aria-label="Abrir menu"
+        >
+          ☰ Menu
+        </button>
         <button className="brut-btn-primary text-sm py-2" onClick={() => setNewGoalOpen(true)}>
           + Nova Meta
         </button>
       </div>
+    </div >
 
       <PageShell>
         <TabSwitcher
@@ -280,10 +289,24 @@ function SavingsPage() {
         )}
       </PageShell>
 
-      {newGoalOpen && <NewGoalModal onClose={() => setNewGoalOpen(false)} />}
-      {historyGoal && (
-        <GoalHistoryModal goal={historyGoal} onClose={() => setHistoryGoal(null)} />
-      )}
+  { newGoalOpen && <NewGoalModal onClose={() => setNewGoalOpen(false)} /> }
+  {
+    historyGoal && (
+      <GoalHistoryModal goal={historyGoal} onClose={() => setHistoryGoal(null)} />
+    )
+  }
+  {
+    menuOpen && (
+      <div className="fixed inset-0 z-50">
+        <div
+          className="absolute inset-0 bg-black/60"
+          onClick={() => setMenuOpen(false)}
+          aria-hidden
+        />
+        <Sidebar />
+      </div>
+    )
+  }
     </>
   );
 }

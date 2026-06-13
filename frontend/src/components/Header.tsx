@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { clearToken } from "@/lib/api";
 import { formatMonth } from "@/lib/format";
+import { Sidebar } from "@/components/Sidebar";
 
 interface HeaderProps {
   month: Date;
@@ -12,39 +13,64 @@ interface HeaderProps {
 
 export function Header({ month, onPrevMonth, onNextMonth, onNewTransaction }: HeaderProps) {
   const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+
   function logout() {
     clearToken();
     navigate({ to: "/login" });
   }
+
   return (
-    <header className="sticky top-0 z-40 border-b-2 border-border-brut bg-bg-base">
-      <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 md:flex-row md:items-center md:justify-between md:px-6">
-        <div className="flex items-center gap-4">
-          <Link to="/dashboard" className="font-display text-xl font-bold uppercase tracking-tight">
-            <span style={{ color: "#F5D800" }}>Lupa</span>
+    <>
+      <header className="sticky top-0 z-40 border-b-2 border-border-brut bg-bg-base">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 md:flex-row md:items-center md:justify-between md:px-6">
+          <div className="flex items-center gap-4">
+            <Link to="/dashboard" className="font-display text-xl font-bold uppercase tracking-tight">
+              <span style={{ color: "#F5D800" }}>Lupa</span>
               <span style={{ color: "#F0F0F0" }}>Finanças</span>
-          </Link>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button onClick={onPrevMonth} className="brut-btn-secondary !px-3 !py-2" aria-label="Mês anterior">
-            {"<"}
-          </button>
-          <div className="min-w-[180px] border-2 border-border-brut bg-bg-card px-4 py-2 text-center font-mono text-sm uppercase">
-            {formatMonth(month)}
+            </Link>
           </div>
-          <button onClick={onNextMonth} className="brut-btn-secondary !px-3 !py-2" aria-label="Próximo mês">
-            {">"}
-          </button>
-        </div>
 
-        <div className="flex items-center gap-2">
-          <Link to="/categories" className="brut-btn-secondary text-xs">Gerenciar</Link>
-          <button onClick={onNewTransaction} className="brut-btn-primary text-sm">+ Nova Transação</button>
-          <button onClick={logout} className="brut-btn-destructive text-xs">Sair</button>
+          <div className="flex items-center gap-2">
+            <button onClick={onPrevMonth} className="brut-btn-secondary !px-3 !py-2" aria-label="Mês anterior">
+              {"<"}
+            </button>
+            <div className="min-w-[180px] border-2 border-border-brut bg-bg-card px-4 py-2 text-center font-mono text-sm uppercase">
+              {formatMonth(month)}
+            </div>
+            <button onClick={onNextMonth} className="brut-btn-secondary !px-3 !py-2" aria-label="Próximo mês">
+              {">"}
+            </button>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              className="brut-btn-secondary text-xs"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Abrir menu"
+            >
+              ☰ Menu
+            </button>
+            <button onClick={onNewTransaction} className="brut-btn-primary text-sm">
+              + Nova Transação
+            </button>
+            <button onClick={logout} className="brut-btn-destructive text-xs">
+              Sair
+            </button>
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+
+      {menuOpen && (
+        <div className="fixed inset-0 z-50">
+          <div
+            className="absolute inset-0 bg-black/60"
+            onClick={() => setMenuOpen(false)}
+            aria-hidden
+          />
+          <Sidebar />
+        </div>
+      )}
+    </>
   );
 }
 

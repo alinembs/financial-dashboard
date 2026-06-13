@@ -18,6 +18,7 @@ import {
   ReferenceLine,
 } from "recharts";
 import type { Income, IncomeSummary, IncomeCategory } from "@/types";
+import { Sidebar } from "@/components/Sidebar";
 
 export const Route = createFileRoute("/_authenticated/income")({
   ssr: false,
@@ -63,10 +64,10 @@ function NewIncomeModal({
     form.is_recurring && form.recurrence_frequency === "monthly"
       ? 12
       : form.is_recurring && form.recurrence_frequency === "yearly"
-      ? 3
-      : form.is_recurring
-      ? 24
-      : 0;
+        ? 3
+        : form.is_recurring
+          ? 24
+          : 0;
 
   const mut = useMutation({
     mutationFn: () =>
@@ -241,6 +242,8 @@ function IncomeItem({ income, onMarkReceived }: { income: Income; onMarkReceived
 }
 
 function IncomePage() {
+  const [menuOpen, setMenuOpen] = useState(false);
+
   const [month, setMonth] = useState(() => {
     const d = new Date();
     d.setDate(1);
@@ -318,9 +321,18 @@ function IncomePage() {
             <button onClick={nextMonth} className="brut-btn-secondary text-xs px-2 py-1">▶</button>
           </div>
         </div>
-        <button className="brut-btn-primary text-sm py-2" onClick={() => setNewOpen(true)}>
-          + Nova Receita
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            className="brut-btn-secondary text-xs"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Abrir menu"
+          >
+            ☰ Menu
+          </button>
+          <button className="brut-btn-primary text-sm py-2" onClick={() => setNewOpen(true)}>
+            + Nova Receita
+          </button>
+        </div>
       </div>
 
       <PageShell>
@@ -340,9 +352,8 @@ function IncomePage() {
               vs. mês anterior
             </p>
             <p
-              className={`font-mono text-2xl font-semibold tabular-nums mt-1 ${
-                yoyGrowth >= 0 ? "text-accent-yellow" : "text-accent-red"
-              }`}
+              className={`font-mono text-2xl font-semibold tabular-nums mt-1 ${yoyGrowth >= 0 ? "text-accent-yellow" : "text-accent-red"
+                }`}
             >
               {yoyGrowth >= 0 ? "+" : ""}
               {yoyGrowth.toFixed(1)}%
@@ -463,6 +474,18 @@ function IncomePage() {
       {newOpen && (
         <NewIncomeModal categories={categories} onClose={() => setNewOpen(false)} />
       )}
+      {
+        menuOpen && (
+          <div className="fixed inset-0 z-50">
+            <div
+              className="absolute inset-0 bg-black/60"
+              onClick={() => setMenuOpen(false)}
+              aria-hidden
+            />
+            <Sidebar />
+          </div>
+        )
+      }
     </>
   );
 }

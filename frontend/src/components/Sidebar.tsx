@@ -5,10 +5,10 @@ import type { DashboardOverview } from "@/types";
 
 const NAV_ITEMS = [
   { to: "/dashboard", icon: "📊", label: "Dashboard" },
+  { to: "/categories", icon: "📋", label: "Categorias" },
   { to: "/savings", icon: "🐷", label: "Porquinhos", alertKey: "goals_near_completion" as const },
   { to: "/debts", icon: "💳", label: "Dívidas", alertKey: "physical_debts_due_soon" as const },
   { to: "/income", icon: "💰", label: "Receitas" },
-  { to: "/settings", icon: "⚙️", label: "Configurações" },
 ] as const;
 
 export function Sidebar() {
@@ -34,11 +34,9 @@ export function Sidebar() {
     <>
       {/* ── Desktop Sidebar ─────────────────────────────────────────────── */}
       <aside className="hidden md:flex flex-col w-56 min-h-screen border-r-2 border-border-brut bg-bg-card fixed left-0 top-0 z-40">
-        <div className="p-5 border-b-2 border-border-brut">
-          <span className="font-display text-xl font-bold text-accent-yellow tracking-tight">
-            LUPA
-          </span>
-          <span className="font-display text-xl font-bold text-text-primary"> FINANÇAS</span>
+        <div className="font-display text-xl font-bold uppercase tracking-tight p-5 border-b-2 border-border-brut">
+          <span style={{ color: "#F5D800" }}>Lupa</span>
+          <span style={{ color: "#F0F0F0" }}>Finanças</span>
         </div>
         <nav className="flex flex-col gap-1 p-3 flex-1">
           {NAV_ITEMS.map((item) => {
@@ -68,7 +66,7 @@ export function Sidebar() {
 
       {/* ── Mobile Bottom Nav ───────────────────────────────────────────── */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-bg-card border-t-2 border-border-brut flex">
-        {NAV_ITEMS.filter((n) => n.to !== "/settings").map((item) => {
+        {NAV_ITEMS.filter((n) => n.to !== "/dashboard").map((item) => {
           const active = pathname.startsWith(item.to);
           const showAlert = item.to === "/debts" ? debtAlert : hasAlert(item.alertKey as any);
           return (

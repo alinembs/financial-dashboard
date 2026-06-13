@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type { Category, PaymentMethod, PaymentMethodType } from "@/types";
+import { Sidebar } from "@/components/Sidebar";
 
 export const Route = createFileRoute("/_authenticated/categories")({
   ssr: false,
