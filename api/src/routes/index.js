@@ -7,10 +7,12 @@ import * as pmCtrl    from '../controllers/paymentMethod.controller.js';
 import * as txCtrl    from '../controllers/transaction.controller.js';
 import * as dashCtrl  from '../controllers/dashboard.controller.js';
 import * as instCtrl  from '../controllers/installments.controller.js';
+import * as legalDebtCtrl from '../controllers/debts.legal.controller.js';
 import { registerSchema, loginSchema, refreshSchema } from '../validators/auth.validators.js';
 import { createCategorySchema, updateCategorySchema } from '../validators/category.validators.js';
 import { createPaymentMethodSchema, updatePaymentMethodSchema } from '../validators/paymentMethod.validators.js';
 import { createTransactionSchema, updateTransactionSchema } from '../validators/transaction.validators.js';
+import { CreateSchema,UpdateSchema,PaymentSchema} from '../validators/debts.legal.validators.js'
 
 const router = Router();
 
@@ -49,4 +51,14 @@ router.get('/dashboard/monthly-variation',  dashCtrl.monthlyVariation);
 // Installments
 router.get('/installments', instCtrl.listByMonth);
 
+// Legal Debts
+router.get('/legal-debts', legalDebtCtrl.list);
+router.post('/legal-debts', validate(CreateSchema), legalDebtCtrl.create);
+router.put('/legal-debts/:id', validate(UpdateSchema), legalDebtCtrl.update);
+router.delete('/legal-debts/:id', legalDebtCtrl.remove);
+router.get('/legal-debts/:id', legalDebtCtrl.get);
+router.post('/legal-debts/:id/pay', validate(PaymentSchema), legalDebtCtrl.pay);
+router.get('/legal-debts/:id/payments', legalDebtCtrl.listPayments);
+router.get('/legal-debts/:id/alerts', legalDebtCtrl.alert);
+router.get('/legal-debts/filtros', legalDebtCtrl.get_filtros);
 export default router;

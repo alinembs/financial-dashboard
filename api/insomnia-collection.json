@@ -15,170 +15,425 @@
       }
     },
     {
-      "_id": "wrk_01", "_type": "workspace", "name": "Financial Dashboard API",
+      "_id": "wrk_01",
+      "_type": "workspace",
+      "name": "Financial Dashboard API",
       "description": "Painel Financeiro Pessoal – Todos os endpoints"
     },
     {
-      "_id": "fld_auth", "_type": "request_group", "parentId": "wrk_01",
+      "_id": "fld_auth",
+      "_type": "request_group",
+      "parentId": "wrk_01",
       "name": "🔐 Auth"
     },
     {
-      "_id": "req_register", "_type": "request", "parentId": "fld_auth",
-      "name": "Register", "method": "POST",
+      "_id": "req_register",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Register",
+      "method": "POST",
       "url": "{{ _.base_url }}/auth/register",
-      "headers": [{"name":"Content-Type","value":"application/json"}],
-      "body": { "mimeType": "application/json", "text": "{\"email\":\"user@example.com\",\"password\":\"senha1234\"}" }
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"email\":\"user@example.com\",\"password\":\"senha1234\"}"
+      }
     },
     {
-      "_id": "req_login", "_type": "request", "parentId": "fld_auth",
-      "name": "Login", "method": "POST",
+      "_id": "req_login",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Login",
+      "method": "POST",
       "url": "{{ _.base_url }}/auth/login",
-      "headers": [{"name":"Content-Type","value":"application/json"}],
-      "body": { "mimeType": "application/json", "text": "{\"email\":\"demo@financeiro.local\",\"password\":\"demo1234\"}" }
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"email\":\"demo@financeiro.local\",\"password\":\"demo1234\"}"
+      }
     },
     {
-      "_id": "req_refresh", "_type": "request", "parentId": "fld_auth",
-      "name": "Refresh Token", "method": "POST",
+      "_id": "req_refresh",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Refresh Token",
+      "method": "POST",
       "url": "{{ _.base_url }}/auth/refresh",
-      "headers": [{"name":"Content-Type","value":"application/json"}],
-      "body": { "mimeType": "application/json", "text": "{\"refresh_token\":\"{{ _.refresh_token }}\"}" }
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"refresh_token\":\"{{ _.refresh_token }}\"}"
+      }
     },
     {
-      "_id": "req_logout", "_type": "request", "parentId": "fld_auth",
-      "name": "Logout", "method": "POST",
+      "_id": "req_logout",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Logout",
+      "method": "POST",
       "url": "{{ _.base_url }}/auth/logout",
-      "headers": [{"name":"Content-Type","value":"application/json"}],
-      "body": { "mimeType": "application/json", "text": "{\"refresh_token\":\"{{ _.refresh_token }}\"}" }
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"refresh_token\":\"{{ _.refresh_token }}\"}"
+      }
     },
     {
-      "_id": "fld_cat", "_type": "request_group", "parentId": "wrk_01", "name": "🏷️ Categories"
+      "_id": "fld_cat",
+      "_type": "request_group",
+      "parentId": "wrk_01",
+      "name": "🏷️ Categories"
     },
     {
-      "_id": "req_cat_list", "_type": "request", "parentId": "fld_cat",
-      "name": "List Categories", "method": "GET",
-      "url": "{{ _.base_url }}/categories",
-      "headers": [{"name":"Authorization","value":"Bearer {{ _.access_token }}"}]
-    },
-    {
-      "_id": "req_cat_create", "_type": "request", "parentId": "fld_cat",
-      "name": "Create Category", "method": "POST",
+      "_id": "req_cat_list",
+      "_type": "request",
+      "parentId": "fld_cat",
+      "name": "List Categories",
+      "method": "GET",
       "url": "{{ _.base_url }}/categories",
       "headers": [
-        {"name":"Authorization","value":"Bearer {{ _.access_token }}"},
-        {"name":"Content-Type","value":"application/json"}
-      ],
-      "body": { "mimeType": "application/json", "text": "{\"name\":\"Viagem\",\"color\":\"#FF6B6B\",\"icon\":\"plane\"}" }
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" }
+      ]
     },
     {
-      "_id": "req_cat_update", "_type": "request", "parentId": "fld_cat",
-      "name": "Update Category", "method": "PUT",
+      "_id": "req_cat_create",
+      "_type": "request",
+      "parentId": "fld_cat",
+      "name": "Create Category",
+      "method": "POST",
+      "url": "{{ _.base_url }}/categories",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" },
+        { "name": "Content-Type", "value": "application/json" }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"name\":\"Viagem\",\"color\":\"#FF6B6B\",\"icon\":\"plane\"}"
+      }
+    },
+    {
+      "_id": "req_cat_update",
+      "_type": "request",
+      "parentId": "fld_cat",
+      "name": "Update Category",
+      "method": "PUT",
       "url": "{{ _.base_url }}/categories/:id",
       "headers": [
-        {"name":"Authorization","value":"Bearer {{ _.access_token }}"},
-        {"name":"Content-Type","value":"application/json"}
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" },
+        { "name": "Content-Type", "value": "application/json" }
       ],
-      "body": { "mimeType": "application/json", "text": "{\"name\":\"Viagens\",\"color\":\"#FF4444\"}" }
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"name\":\"Viagens\",\"color\":\"#FF4444\"}"
+      }
     },
     {
-      "_id": "req_cat_delete", "_type": "request", "parentId": "fld_cat",
-      "name": "Delete Category", "method": "DELETE",
+      "_id": "req_cat_delete",
+      "_type": "request",
+      "parentId": "fld_cat",
+      "name": "Delete Category",
+      "method": "DELETE",
       "url": "{{ _.base_url }}/categories/:id",
-      "headers": [{"name":"Authorization","value":"Bearer {{ _.access_token }}"}]
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" }
+      ]
     },
     {
-      "_id": "fld_pm", "_type": "request_group", "parentId": "wrk_01", "name": "💳 Payment Methods"
+      "_id": "fld_pm",
+      "_type": "request_group",
+      "parentId": "wrk_01",
+      "name": "💳 Payment Methods"
     },
     {
-      "_id": "req_pm_list", "_type": "request", "parentId": "fld_pm",
-      "name": "List Payment Methods", "method": "GET",
-      "url": "{{ _.base_url }}/payment-methods",
-      "headers": [{"name":"Authorization","value":"Bearer {{ _.access_token }}"}]
-    },
-    {
-      "_id": "req_pm_create", "_type": "request", "parentId": "fld_pm",
-      "name": "Create Payment Method", "method": "POST",
+      "_id": "req_pm_list",
+      "_type": "request",
+      "parentId": "fld_pm",
+      "name": "List Payment Methods",
+      "method": "GET",
       "url": "{{ _.base_url }}/payment-methods",
       "headers": [
-        {"name":"Authorization","value":"Bearer {{ _.access_token }}"},
-        {"name":"Content-Type","value":"application/json"}
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" }
+      ]
+    },
+    {
+      "_id": "req_pm_create",
+      "_type": "request",
+      "parentId": "fld_pm",
+      "name": "Create Payment Method",
+      "method": "POST",
+      "url": "{{ _.base_url }}/payment-methods",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" },
+        { "name": "Content-Type", "value": "application/json" }
       ],
-      "body": { "mimeType": "application/json", "text": "{\"name\":\"Cartão Inter\",\"type\":\"credit_card\",\"color\":\"#FF6B00\"}" }
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"name\":\"Cartão Inter\",\"type\":\"credit_card\",\"color\":\"#FF6B00\"}"
+      }
     },
     {
-      "_id": "fld_tx", "_type": "request_group", "parentId": "wrk_01", "name": "💸 Transactions"
+      "_id": "fld_tx",
+      "_type": "request_group",
+      "parentId": "wrk_01",
+      "name": "💸 Transactions"
     },
     {
-      "_id": "req_tx_list", "_type": "request", "parentId": "fld_tx",
-      "name": "List Transactions (mês atual)", "method": "GET",
+      "_id": "req_tx_list",
+      "_type": "request",
+      "parentId": "fld_tx",
+      "name": "List Transactions (mês atual)",
+      "method": "GET",
       "url": "{{ _.base_url }}/transactions?month=2026-06",
-      "headers": [{"name":"Authorization","value":"Bearer {{ _.access_token }}"}]
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" }
+      ]
     },
     {
-      "_id": "req_tx_list_filter", "_type": "request", "parentId": "fld_tx",
-      "name": "List Transactions (filtros)", "method": "GET",
+      "_id": "req_tx_list_filter",
+      "_type": "request",
+      "parentId": "fld_tx",
+      "name": "List Transactions (filtros)",
+      "method": "GET",
       "url": "{{ _.base_url }}/transactions?month=2026-06&type=subscription",
-      "headers": [{"name":"Authorization","value":"Bearer {{ _.access_token }}"}]
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" }
+      ]
     },
     {
-      "_id": "req_tx_create_single", "_type": "request", "parentId": "fld_tx",
-      "name": "Create – Single", "method": "POST",
+      "_id": "req_tx_create_single",
+      "_type": "request",
+      "parentId": "fld_tx",
+      "name": "Create – Single",
+      "method": "POST",
       "url": "{{ _.base_url }}/transactions",
       "headers": [
-        {"name":"Authorization","value":"Bearer {{ _.access_token }}"},
-        {"name":"Content-Type","value":"application/json"}
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" },
+        { "name": "Content-Type", "value": "application/json" }
       ],
-      "body": { "mimeType": "application/json", "text": "{\"type\":\"single\",\"description\":\"Almoço\",\"amount\":45.90,\"date\":\"2026-06-12\"}" }
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"type\":\"single\",\"description\":\"Almoço\",\"amount\":45.90,\"date\":\"2026-06-12\"}"
+      }
     },
     {
-      "_id": "req_tx_create_installment", "_type": "request", "parentId": "fld_tx",
-      "name": "Create – Installment (12x)", "method": "POST",
+      "_id": "req_tx_create_installment",
+      "_type": "request",
+      "parentId": "fld_tx",
+      "name": "Create – Installment (12x)",
+      "method": "POST",
       "url": "{{ _.base_url }}/transactions",
       "headers": [
-        {"name":"Authorization","value":"Bearer {{ _.access_token }}"},
-        {"name":"Content-Type","value":"application/json"}
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" },
+        { "name": "Content-Type", "value": "application/json" }
       ],
-      "body": { "mimeType": "application/json", "text": "{\"type\":\"installment\",\"description\":\"Smartphone\",\"amount\":4800.00,\"date\":\"2026-06-01\",\"installments_count\":12}" }
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"type\":\"installment\",\"description\":\"Smartphone\",\"amount\":4800.00,\"date\":\"2026-06-01\",\"installments_count\":12}"
+      }
     },
     {
-      "_id": "req_tx_create_subscription", "_type": "request", "parentId": "fld_tx",
-      "name": "Create – Subscription", "method": "POST",
+      "_id": "req_tx_create_subscription",
+      "_type": "request",
+      "parentId": "fld_tx",
+      "name": "Create – Subscription",
+      "method": "POST",
       "url": "{{ _.base_url }}/transactions",
       "headers": [
-        {"name":"Authorization","value":"Bearer {{ _.access_token }}"},
-        {"name":"Content-Type","value":"application/json"}
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" },
+        { "name": "Content-Type", "value": "application/json" }
       ],
-      "body": { "mimeType": "application/json", "text": "{\"type\":\"subscription\",\"description\":\"Disney+\",\"amount\":27.90,\"date\":\"2026-06-15\",\"due_date\":\"2026-06-15\"}" }
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"type\":\"subscription\",\"description\":\"Disney+\",\"amount\":27.90,\"date\":\"2026-06-15\",\"due_date\":\"2026-06-15\"}"
+      }
     },
     {
-      "_id": "req_tx_update", "_type": "request", "parentId": "fld_tx",
-      "name": "Update Transaction (marcar pago)", "method": "PUT",
+      "_id": "req_tx_update",
+      "_type": "request",
+      "parentId": "fld_tx",
+      "name": "Update Transaction (marcar pago)",
+      "method": "PUT",
       "url": "{{ _.base_url }}/transactions/:id",
       "headers": [
-        {"name":"Authorization","value":"Bearer {{ _.access_token }}"},
-        {"name":"Content-Type","value":"application/json"}
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" },
+        { "name": "Content-Type", "value": "application/json" }
       ],
       "body": { "mimeType": "application/json", "text": "{\"is_paid\":true}" }
     },
     {
-      "_id": "req_tx_delete", "_type": "request", "parentId": "fld_tx",
-      "name": "Delete Transaction", "method": "DELETE",
+      "_id": "req_tx_delete",
+      "_type": "request",
+      "parentId": "fld_tx",
+      "name": "Delete Transaction",
+      "method": "DELETE",
       "url": "{{ _.base_url }}/transactions/:id",
-      "headers": [{"name":"Authorization","value":"Bearer {{ _.access_token }}"}]
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" }
+      ]
     },
     {
-      "_id": "req_tx_delete_group", "_type": "request", "parentId": "fld_tx",
-      "name": "Delete Installment Group", "method": "DELETE",
+      "_id": "req_tx_delete_group",
+      "_type": "request",
+      "parentId": "fld_tx",
+      "name": "Delete Installment Group",
+      "method": "DELETE",
       "url": "{{ _.base_url }}/transactions/group/:installment_group_id",
-      "headers": [{"name":"Authorization","value":"Bearer {{ _.access_token }}"}]
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" }
+      ]
     },
     {
-      "_id": "fld_dash", "_type": "request_group", "parentId": "wrk_01", "name": "📊 Dashboard"
+      "_id": "fld_dash",
+      "_type": "request_group",
+      "parentId": "wrk_01",
+      "name": "📊 Dashboard"
     },
     {
-      "_id": "req_dash_summary", "_type": "request", "parentId": "fld_dash",
-      "name": "Dashboard Summary", "method": "GET",
+      "_id": "req_dash_summary",
+      "_type": "request",
+      "parentId": "fld_dash",
+      "name": "Dashboard Summary",
+      "method": "GET",
       "url": "{{ _.base_url }}/dashboard/summary?month=2026-06",
-      "headers": [{"name":"Authorization","value":"Bearer {{ _.access_token }}"}]
-    }
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" }
+      ]
+    },
+    {
+      "_id": "fld_legal_debt",
+      "_type": "request_group",
+      "parentId": "wrk_01",
+      "name": "⚖️ Legal Debt"
+    },
+    {
+      "_id": "req_legal_debt_list",
+      "_type": "request",
+      "parentId": "fld_legal_debt",
+      "name": "List Legal Debt Transactions",
+      "method": "GET",
+      "url": "{{ _.base_url }}/legal-debts?month=2026-06",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" }
+      ]
+    },
+    {
+      "_id": "req_legal_debt_create",
+      "_type": "request",
+      "parentId": "fld_legal_debt",
+      "name": "Create Legal Debt Transaction",
+      "method": "POST",
+      "url": "{{ _.base_url }}/legal-debts",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" },
+        { "name": "Content-Type", "value": "application/json" }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"description\":\"Multa de Trânsito\",\"amount\":150.00,\"date\":\"2026-06-10\",\"due_date\":\"2026-07-10\"}"
+      }
+    },
+    {
+      "_id": "req_legal_debt_update",
+      "_type": "request",
+      "parentId": "fld_legal_debt",
+      "name": "Update Legal Debt Transaction (marcar pago)",
+      "method": "PUT",
+      "url": "{{ _.base_url }}/legal-debts/:id",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" },
+        { "name": "Content-Type", "value": "application/json" }
+      ],
+      "body": { "mimeType": "application/json", "text": "{\"is_paid\":true}" }
+    },
+    {
+      "_id": "req_legal_debt_delete",
+      "_type": "request",
+      "parentId": "fld_legal_debt",
+      "name": "Delete Legal Debt Transaction",
+      "method": "DELETE",
+      "url": "{{ _.base_url }}/legal-debts/:id",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" }
+      ]
+    },
+    {
+      "_id": "req_legal_debt_id",
+      "_type": "request",
+      "parentId": "fld_legal_debt",
+      "name": "List Legal Debt Transactions",
+      "method": "GET",
+      "url": "{{ _.base_url }}/legal-debts/:id",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" }
+      ]
+    },
+    {
+      "_id": "req_legal_debt_pay",
+      "_type": "request",
+      "parentId": "fld_legal_debt",
+      "name": "Pay Legal Debt Transaction",
+      "method": "POST",
+      "url": "{{ _.base_url }}/legal-debts/:id/pay",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" },
+        { "name": "Content-Type", "value": "application/json" }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"amount\":150.00,\"payment_method_id\":\":payment_method_id\",\"date\":\"2026-06-15\"}"
+      }
+    },
+    {
+      "_id": "req_legal_debt_payments",
+      "_type": "request",
+      "parentId": "fld_legal_debt",
+      "name": "List Legal Debt Payments",
+      "method": "GET",
+      "url": "{{ _.base_url }}/legal-debts/:id/payments",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" }
+      ]
+    },
+        {
+      "_id": "req_create)legal_debt_payments",
+      "_type": "request",
+      "parentId": "fld_legal_debt",
+      "name": "Create Legal Debt Payments",
+      "method": "POST",
+      "url": "{{ _.base_url }}/legal-debts/:id/payments",
+     "headers": [
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" },
+        { "name": "Content-Type", "value": "application/json" }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"installment_number\":150.00,\"amount_paid\":\":note\",\"payment_date\":\"2026-06-15\"}"
+      }
+    },
+    
+
+    {
+      "_id": "req_legal_debt_alerts",
+      "_type": "request",
+      "parentId": "fld_legal_debt",
+      "name": "List Legal Debt Alerts",
+      "method": "GET",
+      "url": "{{ _.base_url }}/legal-debts/:id/alerts",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" }
+      ]
+    },
+    {
+      "_id": "req_legal_debt_filtros",
+      "_type": "request",
+      "parentId": "fld_legal_debt",
+      "name": "List Legal Debt Filtros (categorias e métodos de pagamento)",
+      "method": "GET",
+      "url": "{{ _.base_url }}/legal-debts/filtros",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ _.access_token }}" }
+      ]
+    },
+    {}
   ]
 }
