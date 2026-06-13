@@ -17,6 +17,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./db/init.sql:/docker-entrypoint-initdb.d/01_init.sql
       - ./db/seeds.sql:/docker-entrypoint-initdb.d/02_seeds.sql
+      - ./db/02_expand.sql:/docker-entrypoint-initdb.d/03_expand.sql 
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-finance_user} -d ${POSTGRES_DB:-financeiro}"]
       interval: 10s
