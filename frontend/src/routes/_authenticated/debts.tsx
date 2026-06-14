@@ -32,7 +32,7 @@ function PhysicalDebtorCard({ debtor }: { debtor: PhysicalDebtor }) {
 
   const payMut = useMutation({
     mutationFn: () =>
-      api.post(`/debts/physical/${debtor.id}/payment`, {
+      api.post(`/legal-debts/${debtor.id}/pay`, {
         amount: parseFloat(amount),
         payment_date: payDate,
         note: note || undefined,
@@ -212,7 +212,7 @@ function LegalDebtCard({ debt }: { debt: LegalDebt }) {
 
   const payMut = useMutation({
     mutationFn: () =>
-      api.post(`/debts/legal/${debt.id}/payment`, {
+      api.post(`/legal-debts/${debt.id}/payment`, {
         installment_number: debt.current_installment,
         amount_paid: parseFloat(amountPaid),
         payment_date: payDate,
@@ -286,7 +286,7 @@ function LegalDebtCard({ debt }: { debt: LegalDebt }) {
               Pagar Parcela
             </button>
             <Link
-              to="/debts/legal/$id"
+              to="/legal-debts/$id"
               params={{ id: debt.id }}
               className="brut-btn-secondary text-xs py-2 px-3"
             >
@@ -387,7 +387,7 @@ function NewPhysicalModal({ onClose }: { onClose: () => void }) {
 
   const mut = useMutation({
     mutationFn: () =>
-      api.post("/debts/physical", {
+      api.post("/legal-debts", {
         name: form.name,
         contact: form.contact || undefined,
         original_amount: parseFloat(form.original_amount),
@@ -485,7 +485,7 @@ function NewLegalModal({ onClose }: { onClose: () => void }) {
 
   const mut = useMutation({
     mutationFn: () =>
-      api.post("/debts/legal", {
+      api.post("/legal-debts", {
         institution_name: form.institution_name,
         debt_type: form.debt_type,
         contracted_amount: parseFloat(form.contracted_amount),
@@ -608,20 +608,20 @@ function DebtsPage() {
   const physQ = useQuery({
     queryKey: ["physical-debts", physFilter],
     queryFn: async () =>
-      (await api.get<PhysicalDebtor[]>("/debts/physical", { params: { status: physFilter } })).data,
+      (await api.get<PhysicalDebtor[]>("/legal-debts", { params: { status: physFilter } })).data,
   });
   const legalQ = useQuery({
     queryKey: ["legal-debts", legalFilter],
     queryFn: async () =>
-      (await api.get<LegalDebt[]>("/debts/legal", { params: { status: legalFilter } })).data,
+      (await api.get<LegalDebt[]>("/legal-debts", { params: { status: legalFilter } })).data,
   });
 
   const alertsQ = useQuery({
     queryKey: ["debt-alerts"],
     queryFn: async () => {
       const [phys, legal] = await Promise.all([
-        api.get<PhysicalDebtor[]>("/debts/physical/alerts/upcoming"),
-        api.get<LegalDebt[]>("/debts/legal/alerts/upcoming"),
+        api.get<PhysicalDebtor[]>("/legal-debts/alerts/upcoming"),
+        api.get<LegalDebt[]>("/legal-debts/alerts/upcoming"),
       ]);
       return { physical: phys.data.length, legal: legal.data.length };
     },

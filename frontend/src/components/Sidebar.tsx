@@ -17,7 +17,7 @@ export function Sidebar() {
 
   const overviewQ = useQuery({
     queryKey: ["dashboard-overview"],
-    queryFn: async () => (await api.get<DashboardOverview>("/dashboard/overview")).data,
+    queryFn: async () => (await api.get<DashboardOverview>("/dashboard/summary")).data,
     staleTime: 60_000,
   });
   const alerts = overviewQ.data?.alerts;

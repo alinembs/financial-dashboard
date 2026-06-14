@@ -79,7 +79,7 @@ function Dashboard() {
   const overviewQ = useQuery({
     queryKey: ["dashboard-overview", ym],
     queryFn: async () =>
-      (await api.get<DashboardOverview>("/dashboard/overview", { params: { month: ym } })).data,
+      (await api.get<DashboardOverview>("/dashboard/summary", { params: { month: ym } })).data,
     staleTime: 60_000,
   });
 

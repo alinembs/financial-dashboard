@@ -31,7 +31,7 @@ function NewGoalModal({ onClose }: { onClose: () => void }) {
 
   const mut = useMutation({
     mutationFn: () =>
-      api.post("/savings/goals", {
+      api.post("/savings", {
         name: form.name,
         icon: form.icon,
         description: form.description || undefined,
@@ -223,7 +223,7 @@ function SavingsPage() {
   const goalsQ = useQuery({
     queryKey: ["savings-goals", filter],
     queryFn: async () =>
-      (await api.get<SavingsGoal[]>("/savings/goals", { params: { status: filter } })).data,
+      (await api.get<SavingsGoal[]>("/savings", { params: { status: filter } })).data,
   });
 
   const goals = goalsQ.data ?? [];
