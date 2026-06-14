@@ -18,23 +18,24 @@ const PM_TYPES: { value: PaymentMethodType; label: string }[] = [
   { value: "other", label: "Outro" },
 ];
 
+// Substitua a função ManagePage:
 function ManagePage() {
   return (
     <div className="min-h-screen">
-      <header className="border-b-2 border-border-brut bg-bg-base">
+      {/* Header fixo simples — sem navegação de mês */}
+      <header className="sticky top-0 z-40 border-b-2 border-border-brut bg-bg-base">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 md:px-6">
           <h1 className="font-display text-xl font-bold uppercase">Gerenciar</h1>
           <Link to="/dashboard" className="brut-btn-secondary text-xs">← Dashboard</Link>
         </div>
       </header>
-      <main className="mx-auto grid max-w-5xl gap-6 px-4 py-6 md:grid-cols-2 md:px-6 md:py-8">
+      <main className="mx-auto grid max-w-5xl gap-6 px-4 py-6 md:grid-cols-2 md:px-6 md:py-8 pb-20 md:pb-8">
         <CategoriesPanel />
         <PaymentMethodsPanel />
       </main>
     </div>
   );
 }
-
 function CategoriesPanel() {
   const qc = useQueryClient();
   const { data: items = [] } = useQuery({

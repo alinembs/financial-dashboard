@@ -11,7 +11,11 @@ const NAV_ITEMS = [
   { to: "/income", icon: "💰", label: "Receitas" },
 ] as const;
 
-export function Sidebar() {
+interface SidebarProps {
+  onClose?: () => void;
+}
+
+export function Sidebar({ onClose }: SidebarProps = {}) {
   const { location } = useRouterState();
   const pathname = location.pathname;
 
@@ -46,6 +50,7 @@ export function Sidebar() {
               <Link
                 key={item.to}
                 to={item.to}
+                onClick={onClose}
                 className={[
                   "flex items-center gap-3 px-3 py-2.5 font-display font-bold uppercase text-xs tracking-wider transition-all relative",
                   active
@@ -64,26 +69,27 @@ export function Sidebar() {
         </nav>
       </aside>
 
-      {/* ── Mobile Bottom Nav ───────────────────────────────────────────── */}
+      {/* ── Mobile Bottom Nav — todos os 5 itens ───────────────────────── */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-bg-card border-t-2 border-border-brut flex">
-        {NAV_ITEMS.filter((n) => n.to !== "/dashboard").map((item) => {
+        {NAV_ITEMS.map((item) => {
           const active = pathname.startsWith(item.to);
           const showAlert = item.to === "/debts" ? debtAlert : hasAlert(item.alertKey as any);
           return (
             <Link
               key={item.to}
               to={item.to}
+              onClick={onClose}
               className={[
-                "flex-1 flex flex-col items-center justify-center py-2 gap-0.5 relative",
+                "flex-1 flex flex-col items-center justify-center py-2 gap-0.5 relative min-w-0",
                 active ? "bg-accent-yellow text-bg-base" : "text-text-muted",
               ].join(" ")}
             >
-              <span className="text-lg">{item.icon}</span>
-              <span className="font-display font-bold uppercase text-[9px] tracking-wider">
+              <span className="text-base leading-none">{item.icon}</span>
+              <span className="font-display font-bold uppercase text-[8px] tracking-wide leading-none truncate w-full text-center px-0.5">
                 {item.label}
               </span>
               {showAlert && (
-                <span className="absolute top-1 right-1/4 w-2 h-2 bg-accent-red" />
+                <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-accent-red" />
               )}
             </Link>
           );
@@ -97,7 +103,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-bg-base">
       <Sidebar />
-      <main className="md:ml-56 pb-20 md:pb-0">{children}</main>
+      {/* pb-16 garante que o conteúdo não fica atrás do bottom nav no mobile */}
+      <main className="md:ml-56 pb-16 md:pb-0">{children}</main>
     </div>
   );
 }
