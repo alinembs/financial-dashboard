@@ -244,7 +244,7 @@ function SavingsPage() {
             onClick={() => setMenuOpen(true)}
             aria-label="Abrir menu"
           >
-            ☰ Menu
+            ☰
           </button>
           <button className="brut-btn-primary text-sm py-2" onClick={() => setNewGoalOpen(true)}>
             + Nova Meta

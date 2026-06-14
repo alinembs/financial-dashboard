@@ -662,7 +662,7 @@ function DebtsPage() {
             onClick={() => setMenuOpen(true)}
             aria-label="Abrir menu"
           >
-            ☰ Menu
+            ☰
           </button>
           {tab === "physical" ? (
             <button className="brut-btn-primary text-sm py-2" onClick={() => setNewPhysOpen(true)}>

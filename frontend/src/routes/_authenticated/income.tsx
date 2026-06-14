@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { ymKey, fmtBRL, fmtDate,toNum } from "@/lib/format";
+import { ymKey, fmtBRL, fmtDate, toNum } from "@/lib/format";
 import { PageShell } from "@/components/Header";
 import { MetricCard } from "@/components/MetricCard";
 import {
@@ -312,29 +312,54 @@ function IncomePage() {
 
   return (
     <>
-      <div className="border-b-2 border-border-brut px-4 py-4 flex items-center justify-between sticky top-0 bg-bg-base z-30">
-        <div className="flex items-center gap-4">
-          <h1 className="font-display font-bold text-xl uppercase tracking-tight">💰 Receitas</h1>
-          <div className="flex items-center gap-2">
-            <button onClick={prevMonth} className="brut-btn-secondary text-xs px-2 py-1">◀</button>
-            <span className="font-mono text-sm">{ym}</span>
-            <button onClick={nextMonth} className="brut-btn-secondary text-xs px-2 py-1">▶</button>
+      {/* HEADER CORRIGIDO — usa as variáveis reais da página */}
+      <div className="sticky top-0 z-40 border-b-2 border-border-brut bg-bg-base px-4 py-3 md:px-6">
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="font-display font-bold text-base md:text-xl uppercase tracking-tight shrink-0">
+            💰 Receitas
+          </h1>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={prevMonth}
+              className="brut-btn-secondary !px-2 !py-1.5 text-sm"
+              aria-label="Mês anterior"
+            >
+              {"<"}
+            </button>
+
+            <div className="border-2 border-border-brut bg-bg-card px-2 py-1.5 text-center font-mono text-xs uppercase whitespace-nowrap">
+              {/* Mobile: "jun/26" | Desktop: formato longo via ymKey */}
+              <span className="md:hidden">
+                {month.toLocaleDateString("pt-BR", { month: "short", year: "2-digit" }).replace(". ", "/")}
+              </span>
+              <span className="hidden md:inline">{ym}</span>
+            </div>
+
+            <button
+              onClick={nextMonth}
+              className="brut-btn-secondary !px-2 !py-1.5 text-sm"
+              aria-label="Próximo mês"
+            >
+              {">"}
+            </button>
+            <button
+              className="brut-btn-secondary text-xs"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Abrir menu"
+            >
+              ☰
+            </button>
+            <button
+              onClick={() => setNewOpen(true)}
+              className="brut-btn-primary !px-2 !py-1.5 text-xs md:text-sm md:!px-4"
+            >
+              <span className="md:hidden">+</span>
+              <span className="hidden md:inline">+ Nova Receita</span>
+            </button>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            className="brut-btn-secondary text-xs"
-            onClick={() => setMenuOpen(true)}
-            aria-label="Abrir menu"
-          >
-            ☰ Menu
-          </button>
-          <button className="brut-btn-primary text-sm py-2" onClick={() => setNewOpen(true)}>
-            + Nova Receita
-          </button>
-        </div>
       </div>
-
       <PageShell>
         {/* Summary Cards */}
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
