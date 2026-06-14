@@ -18,32 +18,38 @@ async function getOwned(id, userId) {
 }
 
 // ── list ──────────────────────────────────────────────────────
-export async function listIncomes(userId, filters = {}) {
-  const conditions = ['user_id = $1'];
-  const values     = [userId];
-  let   i          = 2;
+export async function listIncomes({ userId, month, type, isReceived }) {
+  const conditions = ["i.user_id = $1"];   // ← prefixo "i." adicionado
+  const params = [userId];
+  let idx = 2;
 
-  if (filters.month) {
-    conditions.push(`TO_CHAR(COALESCE(received_date, expected_date), 'YYYY-MM') = $${i++}`);
-    values.push(filters.month);
+  if (month) {
+    conditions.push(`TO_CHAR(COALESCE(i.received_date, i.expected_date), 'YYYY-MM') = $${idx++}`);
+    params.push(month);
   }
-  if (filters.type)        { conditions.push(`type = $${i++}`);        values.push(filters.type); }
-  if (filters.is_received) {
-    conditions.push(`is_received = $${i++}`);
-    values.push(filters.is_received === 'true');
+  if (type) {
+    conditions.push(`i.type = $${idx++}`);
+    params.push(type);
+  }
+  if (isReceived !== undefined) {
+    conditions.push(`i.is_received = $${idx++}`);
+    params.push(isReceived === "true");
   }
 
-  const { rows } = await query(
-    `SELECT i.*, c.name AS category_name, c.color AS category_color
-     FROM incomes i
-     LEFT JOIN income_categories c ON i.category_id = c.id
-     WHERE ${conditions.join(' AND ')}
-     ORDER BY COALESCE(i.received_date, i.expected_date) DESC`,
-    values
-  );
-  return rows;
+  const sql = `
+    SELECT
+      i.*,
+      ic.name  AS category_name,
+      ic.color AS category_color,
+      ic.icon  AS category_icon
+    FROM incomes i
+    LEFT JOIN income_categories ic ON ic.id = i.category_id
+    WHERE ${conditions.join(" AND ")}
+    ORDER BY COALESCE(i.received_date, i.expected_date) DESC
+  `;
+
+  return query(sql, params);
 }
-
 // ── create (com geração de recorrências) ─────────────────────
 export async function createIncome(userId, data) {
   const client = await getClient();
@@ -254,7 +260,7 @@ export async function summaryIncomes(userId, month) {
   const { rows: byType } = await query(
     `SELECT type,
        SUM(amount) AS total,
-       ROUND(100.0 * SUM(amount) / NULLIF(SUM(SUM(amount)) OVER (), 0), 2) AS percentage
+       ROUND(100.0 * SUM(amount) / NULLIF(SUM(SUM(amount)) OVER (), 0), 2)::float AS percentage
      FROM incomes
      WHERE user_id = $1 AND is_received = true
        AND TO_CHAR(received_date, 'YYYY-MM') = $2
@@ -264,7 +270,7 @@ export async function summaryIncomes(userId, month) {
   const { rows: byCategory } = await query(
     `SELECT COALESCE(c.name, 'Sem categoria') AS category, c.color,
        SUM(i.amount) AS total,
-       ROUND(100.0 * SUM(i.amount) / NULLIF(SUM(SUM(i.amount)) OVER (), 0), 2) AS percentage
+       ROUND(100.0 * SUM(i.amount) / NULLIF(SUM(SUM(i.amount)) OVER (), 0), 2)::float AS percentage
      FROM incomes i
      LEFT JOIN income_categories c ON i.category_id = c.id
      WHERE i.user_id = $1 AND i.is_received = true

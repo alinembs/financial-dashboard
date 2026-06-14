@@ -43,3 +43,4 @@ export function fmtBRL(value: number): string {
   }).format(value);
 }
 
+export const toNum = (v: unknown): number => Number(v ?? 0);

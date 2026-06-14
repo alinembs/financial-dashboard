@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { ymKey, fmtBRL, fmtDate } from "@/lib/format";
+import { ymKey, fmtBRL, fmtDate,toNum } from "@/lib/format";
 import { PageShell } from "@/components/Header";
 import { MetricCard } from "@/components/MetricCard";
 import {
@@ -285,7 +285,7 @@ function IncomePage() {
     },
   });
 
-  const incomes = incomesQ.data ?? [];
+  const incomes = Array.isArray(incomesQ.data) ? incomesQ.data : (incomesQ.data as any)?.data ?? [];
   const summary = summaryQ.data;
   const categories = categoriesQ.data ?? [];
 
@@ -406,7 +406,7 @@ function IncomePage() {
                   <div key={item.type} className="flex items-center gap-2">
                     <span className="w-3 h-3 shrink-0" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
                     <span className="font-mono text-xs text-text-muted capitalize">{item.type}</span>
-                    <span className="font-mono text-xs ml-auto">{item.percentage.toFixed(0)}%</span>
+                    <span className="font-mono text-xs ml-auto">{toNum(item.percentage).toFixed(0)}%</span>
                   </div>
                 ))}
               </div>
@@ -423,7 +423,7 @@ function IncomePage() {
             <p className="font-mono text-sm text-text-muted">Nenhuma receita neste mês.</p>
           ) : (
             <div>
-              {incomes.map((inc) => (
+              {(incomes ?? []).map((inc) => (
                 <IncomeItem
                   key={inc.id}
                   income={inc}
