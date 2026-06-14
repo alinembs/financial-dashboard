@@ -160,16 +160,24 @@ function Dashboard() {
   function nextMonth() {
     setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1));
   }
-
+  function onNewTransaction() {
+    setModalOpen(true);
+  }
   return (
     <>
       <Header
         month={month}
         onPrevMonth={prevMonth}
         onNextMonth={nextMonth}
-        onNewTransaction={() => setModalOpen(true)}
       />
       <PageShell>
+
+        <div className="flex justify-center items-center gap-2">
+          <h1 className="font-display text-xl font-bold uppercase">📊 Dashboard</h1>
+          <button onClick={onNewTransaction} className="brut-btn-primary text-sm">
+            + Nova Transação
+          </button>
+        </div>
         {/* Alert Banner */}
         {alertItems.length > 0 && <AlertBanner items={alertItems} />}
 

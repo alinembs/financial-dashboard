@@ -3,10 +3,10 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { fmtBRL, fmtDate } from "@/lib/format";
-import { PageShell } from "@/components/Header";
 import { TabSwitcher } from "@/components/ui/TabSwitcher";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { Header, PageShell } from "@/components/Header";
+
 import type { PhysicalDebtor, LegalDebt } from "@/types";
 import { Sidebar } from "@/components/Sidebar";
 
@@ -654,29 +654,22 @@ function DebtsPage() {
 
   return (
     <>
-      <div className="border-b-2 border-border-brut px-4 py-4 flex items-center justify-between sticky top-0 bg-bg-base z-30">
-        <h1 className="font-display font-bold text-xl uppercase tracking-tight">💳 Dívidas</h1>
-        <div className="flex items-center gap-2">
-          <button
-            className="brut-btn-secondary text-xs"
-            onClick={() => setMenuOpen(true)}
-            aria-label="Abrir menu"
-          >
-            ☰
-          </button>
-          {tab === "physical" ? (
-            <button className="brut-btn-primary text-sm py-2" onClick={() => setNewPhysOpen(true)}>
-              + Nova Dívida
-            </button>
-          ) : (
-            <button className="brut-btn-primary text-sm py-2" onClick={() => setNewLegalOpen(true)}>
-              + Nova Dívida
-            </button>
-          )}
-        </div>
-      </div>
-
+      <Header />
       <PageShell>
+        <div className="flex justify-center items-center gap-2">
+          <h1 className="font-display font-bold text-xl uppercase tracking-tight">💳 Dívidas</h1>
+          <div className="flex items-center gap-2">
+            {tab === "physical" ? (
+              <button className="brut-btn-primary text-sm py-2" onClick={() => setNewPhysOpen(true)}>
+                + Nova Dívida
+              </button>
+            ) : (
+              <button className="brut-btn-primary text-sm py-2" onClick={() => setNewLegalOpen(true)}>
+                + Nova Dívida
+              </button>
+            )}
+          </div>
+        </div>
         <TabSwitcher tabs={tabs} active={tab} onChange={(k) => setTab(k as any)} />
         {tab === "physical" && (
           <>

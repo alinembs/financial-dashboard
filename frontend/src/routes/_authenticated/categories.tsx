@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type { Category, PaymentMethod, PaymentMethodType } from "@/types";
-import { Sidebar } from "@/components/Sidebar";
+import { Header, PageShell } from "@/components/Header";
 
 export const Route = createFileRoute("/_authenticated/categories")({
   ssr: false,
@@ -21,19 +21,17 @@ const PM_TYPES: { value: PaymentMethodType; label: string }[] = [
 // Substitua a função ManagePage:
 function ManagePage() {
   return (
-    <div className="min-h-screen">
-      {/* Header fixo simples — sem navegação de mês */}
-      <header className="sticky top-0 z-40 border-b-2 border-border-brut bg-bg-base">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 md:px-6">
-          <h1 className="font-display text-xl font-bold uppercase">Gerenciar</h1>
-          <Link to="/dashboard" className="brut-btn-secondary text-xs">← Dashboard</Link>
+    <>
+      <Header />
+      <PageShell>
+        <div className="flex justify-center">
+          <h1 className="font-display text-xl font-bold uppercase"> 📋 Gerenciar</h1>
         </div>
-      </header>
-      <main className="mx-auto grid max-w-5xl gap-6 px-4 py-6 md:grid-cols-2 md:px-6 md:py-8 pb-20 md:pb-8">
+
         <CategoriesPanel />
         <PaymentMethodsPanel />
-      </main>
-    </div>
+      </PageShell>
+    </>
   );
 }
 function CategoriesPanel() {
