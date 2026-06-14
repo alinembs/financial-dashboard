@@ -1,8 +1,12 @@
 import { query } from '../db/pool.js';
 
+// ─────────────────────────────────────────────────────────────────────────────
+// getSummary — dashboard principal
+// ─────────────────────────────────────────────────────────────────────────────
 export async function getSummary(userId, month) {
   const monthParam = month || new Date().toISOString().slice(0, 7);
 
+  // 1. Total gasto no mês
   const totalResult = await query(
     `SELECT COALESCE(SUM(amount), 0) AS total
      FROM transactions
@@ -11,6 +15,7 @@ export async function getSummary(userId, month) {
   );
   const total_spent = Number(totalResult.rows[0].total);
 
+  // 2. Por categoria
   const byCatResult = await query(
     `SELECT
        c.id, c.name AS category, c.color, c.icon,
@@ -25,9 +30,13 @@ export async function getSummary(userId, month) {
   const by_category = byCatResult.rows.map((r) => ({
     ...r,
     total: Number(r.total),
-    percentage: total_spent > 0 ? Math.round((Number(r.total) / total_spent) * 10000) / 100 : 0,
+    percentage:
+      total_spent > 0
+        ? Math.round((Number(r.total) / total_spent) * 10000) / 100
+        : 0,
   }));
 
+  // 3. Por forma de pagamento
   const byPmResult = await query(
     `SELECT
        pm.id, pm.name AS payment_method, pm.type, pm.color,
@@ -40,9 +49,11 @@ export async function getSummary(userId, month) {
     [userId, monthParam]
   );
   const by_payment_method = byPmResult.rows.map((r) => ({
-    ...r, total: Number(r.total),
+    ...r,
+    total: Number(r.total),
   }));
 
+  // 4. Assinaturas
   const subsResult = await query(
     `SELECT t.*, c.name AS category_name, pm.name AS payment_method_name
      FROM transactions t
@@ -54,8 +65,12 @@ export async function getSummary(userId, month) {
     [userId, monthParam]
   );
   const subscriptions_list = subsResult.rows;
-  const subscriptions_total = subscriptions_list.reduce((s, r) => s + Number(r.amount), 0);
+  const subscriptions_total = subscriptions_list.reduce(
+    (s, r) => s + Number(r.amount),
+    0
+  );
 
+  // 5. Parcelamentos ativos
   const installResult = await query(
     `SELECT
        installment_group_id,
@@ -82,6 +97,7 @@ export async function getSummary(userId, month) {
     total_parcelas: Number(r.total_parcelas),
   }));
 
+  // 6. Tendência mensal (últimos 12 meses)
   const trendResult = await query(
     `SELECT
        TO_CHAR(DATE_TRUNC('month', date), 'YYYY-MM') AS month,
@@ -94,11 +110,139 @@ export async function getSummary(userId, month) {
     [userId]
   );
   const monthly_trend = trendResult.rows.map((r) => ({
-    month: r.month, total: Number(r.total),
+    month: r.month,
+    total: Number(r.total),
   }));
 
+  // 7. Overview financeiro (savings + debts + incomes + net_worth)
+  const [savingsR, physDebtR, legalDebtR, incomeR] = await Promise.all([
+    // Total em porquinhos ativos
+    query(
+      `SELECT COALESCE(SUM(current_amount), 0) AS total
+       FROM savings_goals
+       WHERE user_id = $1 AND status = 'active'`,
+      [userId]
+    ),
+    // Total dívidas físicas ativas
+    query(
+      `SELECT COALESCE(SUM(current_balance), 0) AS total
+       FROM physical_debtors
+       WHERE user_id = $1 AND status = 'active'`,
+      [userId]
+    ),
+    // Total dívidas jurídicas ativas
+    query(
+      `SELECT COALESCE(SUM(outstanding_balance), 0) AS total
+       FROM legal_debtors
+       WHERE user_id = $1 AND status = 'active'`,
+      [userId]
+    ),
+    // Receitas recebidas no mês
+    query(
+      `SELECT COALESCE(SUM(amount), 0) AS total
+       FROM incomes
+       WHERE user_id = $1
+         AND is_received = TRUE
+         AND TO_CHAR(received_date, 'YYYY-MM') = $2`,
+      [userId, monthParam]
+    ),
+  ]);
+
+  const total_saved_in_goals  = Number(savingsR.rows[0].total);
+  const total_physical_debt   = Number(physDebtR.rows[0].total);
+  const total_legal_debt      = Number(legalDebtR.rows[0].total);
+  const monthly_income        = Number(incomeR.rows[0].total);
+  const available_balance     = monthly_income - total_spent;
+  const net_worth             = total_saved_in_goals - total_physical_debt - total_legal_debt;
+
+  // 8. Alertas
+  const [physAlertR, legalAlertR, goalsAlertR, physOverdueR] = await Promise.all([
+    query(
+      `SELECT COUNT(*) AS count FROM physical_debtors
+       WHERE user_id = $1 AND status = 'active'
+         AND due_date BETWEEN CURRENT_DATE AND CURRENT_DATE + INTERVAL '7 days'`,
+      [userId]
+    ),
+    query(
+      `SELECT COUNT(*) AS count FROM legal_debtors
+       WHERE user_id = $1 AND status = 'active'
+         AND next_due_date BETWEEN CURRENT_DATE AND CURRENT_DATE + INTERVAL '7 days'`,
+      [userId]
+    ),
+    query(
+      `SELECT COUNT(*) AS count FROM savings_goals
+       WHERE user_id = $1 AND status = 'active'
+         AND (current_amount::float / NULLIF(target_amount, 0)) >= 0.9`,
+      [userId]
+    ),
+    query(
+      `SELECT COUNT(*) AS count FROM physical_debtors
+       WHERE user_id = $1 AND status = 'active'
+         AND due_date < CURRENT_DATE`,
+      [userId]
+    ),
+  ]);
+
+  const alerts = {
+    physical_debts_due_soon:  Number(physAlertR.rows[0].count),
+    legal_debts_due_soon:     Number(legalAlertR.rows[0].count),
+    goals_near_completion:    Number(goalsAlertR.rows[0].count),
+    overdue_physical_debts:   Number(physOverdueR.rows[0].count),
+  };
+
+  // 9. Fluxo de caixa projetado — próximos 3 meses
+  const cash_flow_projection = await Promise.all(
+    [1, 2, 3].map(async (offset) => {
+      const base   = new Date();
+      const mDate  = new Date(base.getFullYear(), base.getMonth() + offset, 1);
+      const mKey   = mDate.toISOString().slice(0, 7);
+      const mStart = `${mKey}-01`;
+      const mEnd   = new Date(mDate.getFullYear(), mDate.getMonth() + 1, 0)
+                       .toISOString()
+                       .slice(0, 10);
+
+      const [cfIncR, cfExpR, cfDebtR] = await Promise.all([
+        query(
+          `SELECT COALESCE(SUM(amount), 0) AS total
+           FROM incomes
+           WHERE user_id = $1 AND is_received = FALSE
+             AND expected_date BETWEEN $2 AND $3`,
+          [userId, mStart, mEnd]
+        ),
+        query(
+          `SELECT COALESCE(SUM(amount), 0) AS total
+           FROM transactions
+           WHERE user_id = $1 AND type IN ('subscription', 'installment')
+             AND date BETWEEN $2 AND $3`,
+          [userId, mStart, mEnd]
+        ),
+        query(
+          `SELECT COALESCE(SUM(installment_amount), 0) AS total
+           FROM legal_debtors
+           WHERE user_id = $1 AND status = 'active'
+             AND next_due_date BETWEEN $2 AND $3`,
+          [userId, mStart, mEnd]
+        ),
+      ]);
+
+      const inc  = Number(cfIncR.rows[0].total);
+      const exp  = Number(cfExpR.rows[0].total);
+      const debt = Number(cfDebtR.rows[0].total);
+
+      return {
+        month:             mKey,
+        expected_income:   inc,
+        expected_expenses: exp,
+        debt_payments_due: debt,
+        net_projection:    inc - exp - debt,
+      };
+    })
+  );
+
+  // ── Retorno final ──────────────────────────────────────────────────────────
   return {
-    month: monthParam,
+    month:              monthParam,
+    // Gastos
     total_spent,
     by_category,
     by_payment_method,
@@ -106,30 +250,31 @@ export async function getSummary(userId, month) {
     subscriptions_list,
     active_installments,
     monthly_trend,
+    // Overview financeiro
+    available_balance,
+    monthly_income,
+    total_saved_in_goals,
+    total_physical_debt,
+    total_legal_debt,
+    net_worth,
+    // Projeção
+    cash_flow_projection,
+    // Alertas
+    alerts,
   };
 }
 
-/**
- * Retorna a série de N meses com total gasto e variação percentual em relação
- * ao mês anterior. Meses sem transações aparecem com total = 0.
- *
- * @param {string} userId
- * @param {number} months  - quantos meses retornar (padrão 12, máx 24)
- * @param {string} until   - mês final no formato 'YYYY-MM' (padrão: mês atual)
- * @returns {Array<{ month: string, total: number, variation: number|null }>}
- */
+// ─────────────────────────────────────────────────────────────────────────────
+// getMonthlyVariation — série de N meses com variação percentual
+// ─────────────────────────────────────────────────────────────────────────────
 export async function getMonthlyVariation(userId, months = 12, until) {
-  // Valida e normaliza `until`
-  const untilMonth = until && /^\d{4}-\d{2}$/.test(until)
-    ? until
-    : new Date().toISOString().slice(0, 7);
+  const untilMonth =
+    until && /^\d{4}-\d{2}$/.test(until)
+      ? until
+      : new Date().toISOString().slice(0, 7);
 
-  // Clamp months: 1–24
   const n = Math.min(Math.max(Number(months) || 12, 1), 24);
 
-  // Gera série de meses via generate_series para garantir zeros
-  // e já faz o LEFT JOIN com as transações do usuário.
-  // A coluna `variation` é calculada com LAG() sobre a série ordenada.
   const result = await query(
     `WITH serie AS (
        SELECT TO_CHAR(gs, 'YYYY-MM') AS month
@@ -173,9 +318,8 @@ export async function getMonthlyVariation(userId, months = 12, until) {
   );
 
   return result.rows.map((r) => ({
-    month: r.month,
-    total: Number(r.total),
-    // variation = null no primeiro mês ou quando o mês anterior era zero
+    month:     r.month,
+    total:     Number(r.total),
     variation: r.variation !== null ? Number(r.variation) : null,
   }));
 }
