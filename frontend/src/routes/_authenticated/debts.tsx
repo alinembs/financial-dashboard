@@ -678,7 +678,6 @@ function DebtsPage() {
 
       <PageShell>
         <TabSwitcher tabs={tabs} active={tab} onChange={(k) => setTab(k as any)} />
-
         {tab === "physical" && (
           <>
             <div className="mt-4">
@@ -694,10 +693,38 @@ function DebtsPage() {
               </div>
             ) : (physQ.data ?? []).length === 0 ? (
               <div className="brut-card p-10 text-center mt-4">
-                <p className="font-display font-bold uppercase">Nenhuma dívida aqui</p>
-                <button className="brut-btn-primary mt-4" onClick={() => setNewPhysOpen(true)}>
-                  + Registrar Dívida
-                </button>
+                {physFilter === "active" ? (
+                  <>
+                    <p className="font-display font-bold uppercase">Nenhuma dívida ativa</p>
+                    <p className="font-mono text-sm text-text-muted mt-2 mb-4">
+                      Registre uma dívida com pessoa física
+                    </p>
+                    <button className="brut-btn-primary" onClick={() => setNewPhysOpen(true)}>
+                      + Registrar Dívida
+                    </button>
+                  </>
+                ) : physFilter === "paid" ? (
+                  <>
+                    <p className="font-display font-bold uppercase">Nenhuma dívida paga</p>
+                    <p className="font-mono text-sm text-text-muted mt-2">
+                      Dívidas quitadas aparecerão aqui
+                    </p>
+                  </>
+                ) : physFilter === "renegotiated" ? (
+                  <>
+                    <p className="font-display font-bold uppercase">Nenhuma dívida renegociada</p>
+                    <p className="font-mono text-sm text-text-muted mt-2">
+                      Dívidas renegociadas aparecerão aqui
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-display font-bold uppercase">Nenhum devedor inadimplente</p>
+                    <p className="font-mono text-sm text-text-muted mt-2">
+                      Devedores em atraso aparecerão aqui
+                    </p>
+                  </>
+                )}
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 mt-4">
@@ -724,10 +751,45 @@ function DebtsPage() {
               </div>
             ) : (legalQ.data ?? []).length === 0 ? (
               <div className="brut-card p-10 text-center mt-4">
-                <p className="font-display font-bold uppercase">Nenhuma dívida aqui</p>
-                <button className="brut-btn-primary mt-4" onClick={() => setNewLegalOpen(true)}>
-                  + Registrar Dívida
-                </button>
+                {legalFilter === "active" ? (
+                  <>
+                    <p className="font-display font-bold uppercase">Nenhuma dívida ativa</p>
+                    <p className="font-mono text-sm text-text-muted mt-2 mb-4">
+                      Registre um financiamento ou empréstimo
+                    </p>
+                    <button className="brut-btn-primary" onClick={() => setNewLegalOpen(true)}>
+                      + Registrar Dívida
+                    </button>
+                  </>
+                ) : legalFilter === "paid" ? (
+                  <>
+                    <p className="font-display font-bold uppercase">Nenhuma dívida paga</p>
+                    <p className="font-mono text-sm text-text-muted mt-2">
+                      Dívidas quitadas aparecerão aqui
+                    </p>
+                  </>
+                ) : legalFilter === "renegotiated" ? (
+                  <>
+                    <p className="font-display font-bold uppercase">Nenhuma dívida renegociada</p>
+                    <p className="font-mono text-sm text-text-muted mt-2">
+                      Dívidas renegociadas aparecerão aqui
+                    </p>
+                  </>
+                ) : legalFilter === "defaulted" ? (
+                  <>
+                    <p className="font-display font-bold uppercase">Nenhuma dívida inadimplente</p>
+                    <p className="font-mono text-sm text-text-muted mt-2">
+                      Dívidas em inadimplência aparecerão aqui
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-display font-bold uppercase">Nenhuma dívida cancelada</p>
+                    <p className="font-mono text-sm text-text-muted mt-2">
+                      Dívidas canceladas aparecerão aqui
+                    </p>
+                  </>
+                )}
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 mt-4">

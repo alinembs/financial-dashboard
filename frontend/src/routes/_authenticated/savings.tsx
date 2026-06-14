@@ -145,16 +145,16 @@ function NewGoalModal({ onClose }: { onClose: () => void }) {
             >
               <div
                 className={`px-3 py-1.5 font-display font-bold uppercase text-xs ${form.auto_contribution
-                    ? "bg-bg-card text-text-muted"
-                    : "bg-accent-yellow text-bg-base"
+                  ? "bg-bg-card text-text-muted"
+                  : "bg-accent-yellow text-bg-base"
                   }`}
               >
                 Não
               </div>
               <div
                 className={`px-3 py-1.5 font-display font-bold uppercase text-xs border-l-2 border-border-brut ${form.auto_contribution
-                    ? "bg-accent-yellow text-bg-base"
-                    : "bg-bg-card text-text-muted"
+                  ? "bg-accent-yellow text-bg-base"
+                  : "bg-bg-card text-text-muted"
                   }`}
               >
                 Sim
@@ -239,18 +239,18 @@ function SavingsPage() {
       <div className="border-b-2 border-border-brut px-4 py-4 flex items-center justify-between sticky top-0 bg-bg-base z-30">
         <h1 className="font-display font-bold text-xl uppercase tracking-tight">🐷 Porquinhos</h1>
         <div className="flex items-center gap-2">
-        <button
-          className="brut-btn-secondary text-xs"
-          onClick={() => setMenuOpen(true)}
-          aria-label="Abrir menu"
-        >
-          ☰ Menu
-        </button>
-        <button className="brut-btn-primary text-sm py-2" onClick={() => setNewGoalOpen(true)}>
-          + Nova Meta
-        </button>
-      </div>
-    </div >
+          <button
+            className="brut-btn-secondary text-xs"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Abrir menu"
+          >
+            ☰ Menu
+          </button>
+          <button className="brut-btn-primary text-sm py-2" onClick={() => setNewGoalOpen(true)}>
+            + Nova Meta
+          </button>
+        </div>
+      </div >
 
       <PageShell>
         <TabSwitcher
@@ -268,14 +268,33 @@ function SavingsPage() {
         ) : goals.length === 0 ? (
           <div className="brut-card p-12 text-center mt-4">
             <p className="text-4xl mb-4">🐷</p>
-            <p className="font-display font-bold uppercase text-lg">Nenhuma meta ainda</p>
-            <p className="font-mono text-sm text-text-muted mt-2 mb-6">
-              Crie sua primeira meta de poupança
-            </p>
-            <button className="brut-btn-primary" onClick={() => setNewGoalOpen(true)}>
-              + Nova Meta
-            </button>
+            {filter === "active" ? (
+              <>
+                <p className="font-display font-bold uppercase text-lg">Nenhuma meta ainda</p>
+                <p className="font-mono text-sm text-text-muted mt-2 mb-6">
+                  Crie sua primeira meta de poupança
+                </p>
+                <button className="brut-btn-primary" onClick={() => setNewGoalOpen(true)}>
+                  + Nova Meta
+                </button>
+              </>
+            ) : filter === "completed" ? (
+              <>
+                <p className="font-display font-bold uppercase text-lg">Nenhuma meta concluída</p>
+                <p className="font-mono text-sm text-text-muted mt-2">
+                  Metas atingidas aparecerão aqui
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="font-display font-bold uppercase text-lg">Nenhuma meta cancelada</p>
+                <p className="font-mono text-sm text-text-muted mt-2">
+                  Metas canceladas aparecerão aqui
+                </p>
+              </>
+            )}
           </div>
+
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 mt-4">
             {goals.map((goal) => (
@@ -289,24 +308,24 @@ function SavingsPage() {
         )}
       </PageShell>
 
-  { newGoalOpen && <NewGoalModal onClose={() => setNewGoalOpen(false)} /> }
-  {
-    historyGoal && (
-      <GoalHistoryModal goal={historyGoal} onClose={() => setHistoryGoal(null)} />
-    )
-  }
-  {
-    menuOpen && (
-      <div className="fixed inset-0 z-50">
-        <div
-          className="absolute inset-0 bg-black/60"
-          onClick={() => setMenuOpen(false)}
-          aria-hidden
-        />
-        <Sidebar />
-      </div>
-    )
-  }
+      {newGoalOpen && <NewGoalModal onClose={() => setNewGoalOpen(false)} />}
+      {
+        historyGoal && (
+          <GoalHistoryModal goal={historyGoal} onClose={() => setHistoryGoal(null)} />
+        )
+      }
+      {
+        menuOpen && (
+          <div className="fixed inset-0 z-50">
+            <div
+              className="absolute inset-0 bg-black/60"
+              onClick={() => setMenuOpen(false)}
+              aria-hidden
+            />
+            <Sidebar />
+          </div>
+        )
+      }
     </>
   );
 }
