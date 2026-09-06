@@ -44,7 +44,13 @@ export function CarryoverConfirmModal(p: Props) {
           <>
             <h3 className="font-display text-sm font-bold uppercase">É receita nova?</h3>
             <div className="flex flex-col gap-2">
-              <button className="brut-btn-primary" onClick={p.onNewIncome}>
+              <button
+                className="brut-btn-primary"
+                onClick={() => {
+                  setStep(1);
+                  p.onNewIncome();
+                }}
+              >
                 Adicionar receita
               </button>
               <button
