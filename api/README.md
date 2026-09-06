@@ -41,10 +41,12 @@ Base URL: `http://localhost:3101/api/v1`
 
 ## Sobra entre meses (carryover)
 
-`GET /dashboard/summary` retorna também `receitas_usaveis`, `receita_travada`,
-`receita_total`, `sobra_anterior`, `sobra_mes`, `disponivel`, `comprometido`,
-`aportes_mes`, `dividas_pagas_mes`. `POST /savings/:id/withdraw` aceita
-`to_usable` (default false) — resgate confirmado como receita do mês.
+`GET /dashboard/summary` retorna também `receita_total` (só recebidas do mês),
+`sobra_anterior`, `disponivel` (= sobra anterior + receita do mês − gastos,
+aportes e dívidas pagas), `disponivel_fixo` (travado nos porquinhos ativos),
+`disponivel_total` (= disponivel + fixo), `comprometido`, `aportes_mes`,
+`dividas_pagas_mes`. `POST /savings/:id/withdraw` aceita `to_usable`
+(default false, só informativo — resgates NÃO entram na receita do mês).
 
 ## Fluxo de autenticação
 

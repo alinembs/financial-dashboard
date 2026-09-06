@@ -8,14 +8,10 @@ function prevMonthKey(ym) {
 }
 
 async function monthFlows(userId, ym) {
-  const [incR, withR, depR, expR, physR, legalR] = await Promise.all([
+  const [incR, depR, expR, physR, legalR] = await Promise.all([
     query(
       `SELECT COALESCE(SUM(amount),0) AS t FROM incomes
        WHERE user_id=$1 AND is_received=TRUE AND TO_CHAR(received_date,'YYYY-MM')=$2`,
-      [userId, ym]),
-    query(
-      `SELECT COALESCE(SUM(amount),0) AS t FROM savings_transactions
-       WHERE user_id=$1 AND type='withdrawal' AND to_usable=TRUE AND TO_CHAR(date,'YYYY-MM')=$2`,
       [userId, ym]),
     query(
       `SELECT COALESCE(SUM(amount),0) AS t FROM savings_transactions
@@ -34,11 +30,13 @@ async function monthFlows(userId, ym) {
        WHERE user_id=$1 AND TO_CHAR(payment_date,'YYYY-MM')=$2`,
       [userId, ym]),
   ]);
-  const usaveis = Number(incR.rows[0].t) + Number(withR.rows[0].t);
+  // Receitas do mês = só recebidas. Resgates do porquinho NÃO entram
+  // (sairiam de receitas já contadas — contar de novo duplicaria).
+  const receitas = Number(incR.rows[0].t);
   const gastos = Number(expR.rows[0].t);
   const aportes = Number(depR.rows[0].t);
   const dividas = Number(physR.rows[0].t) + Number(legalR.rows[0].t);
-  return { usaveis, gastos, aportes, dividas, comprometido: gastos + aportes + dividas };
+  return { receitas, gastos, aportes, dividas, comprometido: gastos + aportes + dividas };
 }
 
 async function earliestMonth(userId) {
@@ -61,7 +59,7 @@ export async function carryoverTo(userId, startYm, endYmExclusive) {
   let guard = 0;
   while (ym < endYmExclusive && guard++ < 120) {
     const f = await monthFlows(userId, ym);
-    acc = acc + f.usaveis - f.comprometido;
+    acc = acc + f.receitas - f.comprometido;
     const [y, m] = ym.split('-').map(Number);
     const d = new Date(y, m, 1);
     ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -318,10 +316,10 @@ export async function getSummary(userId, month) {
   const travR = await query(
     `SELECT COALESCE(SUM(current_amount),0) AS t FROM savings_goals
      WHERE user_id=$1 AND status='active'`, [userId]);
-  const receita_travada = Number(travR.rows[0].t);
-  const receitas_usaveis = flows.usaveis;
-  const receita_total = receitas_usaveis + receita_travada;
-  const sobra_mes = sobra_anterior + receitas_usaveis - flows.comprometido;
+  const receita_total = flows.receitas;
+  const disponivel = sobra_anterior + receita_total - flows.comprometido;
+  const disponivel_fixo = Number(travR.rows[0].t);
+  const disponivel_total = disponivel + disponivel_fixo;
   return {
     month:              monthParam,
     // Gastos
@@ -343,12 +341,11 @@ export async function getSummary(userId, month) {
     cash_flow_projection,
     // Alertas
     alerts,
-    receitas_usaveis,
-    receita_travada,
     receita_total,
     sobra_anterior,
-    sobra_mes,
-    disponivel: sobra_mes,
+    disponivel,
+    disponivel_fixo,
+    disponivel_total,
     comprometido: flows.comprometido,
     dividas_pagas_mes: flows.dividas,
     aportes_mes: flows.aportes,
