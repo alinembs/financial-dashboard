@@ -17,6 +17,7 @@ services:
       - ./db/seeds.sql:/docker-entrypoint-initdb.d/02_seeds.sql
       - ./db/02_expand.sql:/docker-entrypoint-initdb.d/03_expand.sql
       - ./db/03_hardening.sql:/docker-entrypoint-initdb.d/04_hardening.sql
+      - ./db/04_carryover.sql:/docker-entrypoint-initdb.d/05_carryover.sql
       # DEV ONLY: para popular o usuário demo, monte seeds.dev.sql SÓ em dev,
       # ex.: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
       # (dev override) ou: - ./db/seeds.dev.sql:/docker-entrypoint-initdb.d/04_seeds_dev.sql
