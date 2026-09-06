@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { ymKey, fmtBRL } from "@/lib/format";
+import { ymKey, fmtBRL, formatMonth } from "@/lib/format";
 import { Header, PageShell } from "@/components/Header";
 import { MetricCard } from "@/components/MetricCard";
 import { CategoryPie } from "@/components/charts/CategoryPie";
@@ -77,6 +77,7 @@ function Dashboard() {
   const categories = categoriesQ.data ?? [];
   const paymentMethods = paymentsQ.data ?? [];
   const overview = overviewQ.data;
+  const prevLabel = formatMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1));
 
   // Total do mês: prefere o agregado do summary; cai p/ soma local durante load.
   const transactionsTotal = useMemo(
@@ -252,6 +253,32 @@ function Dashboard() {
                 label="Dívidas c/ Instituições"
                 value={overview.total_legal_debt}
                 accent={overview.total_legal_debt > 0 ? "red" : undefined}
+              />
+            </>
+          )}
+          {overview && (
+            <>
+              <MetricCard
+                label="Receitas usáveis"
+                value={overview.receitas_usaveis ?? 0}
+                accent="yellow"
+              />
+              <MetricCard
+                label="🐷 Travada no porquinho"
+                value={overview.receita_travada ?? 0}
+                accent="yellow"
+              />
+              <MetricCard
+                label="Receita total"
+                value={overview.receita_total ?? 0}
+                accent="yellow"
+              />
+              <MetricCard label={`Sobra de ${prevLabel}`} value={overview.sobra_anterior ?? 0} />
+              <MetricCard
+                label="Disponível"
+                value={overview.disponivel ?? 0}
+                accent={(overview.disponivel ?? 0) < 0 ? "red" : undefined}
+                sub={(overview.disponivel ?? 0) < 0 ? "faltou" : undefined}
               />
             </>
           )}
