@@ -35,8 +35,10 @@ async function monthFlows(userId, ym) {
   const receitas = Number(incR.rows[0].t);
   const gastos = Number(expR.rows[0].t);
   const aportes = Number(depR.rows[0].t);
-  const dividas = Number(physR.rows[0].t) + Number(legalR.rows[0].t);
-  return { receitas, gastos, aportes, dividas, comprometido: gastos + aportes + dividas };
+  const dividas_fisicas = Number(physR.rows[0].t);
+  const dividas_juridicas = Number(legalR.rows[0].t);
+  const dividas = dividas_fisicas + dividas_juridicas;
+  return { receitas, gastos, aportes, dividas, dividas_fisicas, dividas_juridicas, comprometido: gastos + aportes + dividas };
 }
 
 async function earliestMonth(userId) {
@@ -320,6 +322,12 @@ export async function getSummary(userId, month) {
   const disponivel = sobra_anterior + receita_total - flows.comprometido;
   const disponivel_fixo = Number(travR.rows[0].t);
   const disponivel_total = disponivel + disponivel_fixo;
+  // Parcelamentos lançados no mês (p/ o gráfico de saídas; fora do carryover).
+  const parcR = await query(
+    `SELECT COALESCE(SUM(amount),0) AS t FROM transactions
+     WHERE user_id=$1 AND type='installment' AND TO_CHAR(date,'YYYY-MM')=$2`,
+    [userId, monthParam]);
+  const parcelamentos_mes = Number(parcR.rows[0].t);
   return {
     month:              monthParam,
     // Gastos
@@ -348,6 +356,9 @@ export async function getSummary(userId, month) {
     disponivel_total,
     comprometido: flows.comprometido,
     dividas_pagas_mes: flows.dividas,
+    dividas_fisicas_mes: flows.dividas_fisicas,
+    dividas_juridicas_mes: flows.dividas_juridicas,
+    parcelamentos_mes,
     aportes_mes: flows.aportes,
   };
 }

@@ -318,6 +318,9 @@ export interface DashboardOverview {
   disponivel_total: number;
   comprometido: number;
   dividas_pagas_mes: number;
+  dividas_fisicas_mes: number;
+  dividas_juridicas_mes: number;
+  parcelamentos_mes: number;
   aportes_mes: number;
   cash_flow_projection: CashFlowMonth[];
   alerts: DashboardAlerts;

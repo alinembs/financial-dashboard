@@ -45,8 +45,10 @@ Base URL: `http://localhost:3101/api/v1`
 `sobra_anterior`, `disponivel` (= sobra anterior + receita do mês − gastos,
 aportes e dívidas pagas), `disponivel_fixo` (travado nos porquinhos ativos),
 `disponivel_total` (= disponivel + fixo), `comprometido`, `aportes_mes`,
-`dividas_pagas_mes`. `POST /savings/:id/withdraw` aceita `to_usable`
-(default false, só informativo — resgates NÃO entram na receita do mês).
+`dividas_pagas_mes`, `dividas_fisicas_mes`, `dividas_juridicas_mes`,
+`parcelamentos_mes` (p/ o gráfico de saídas do mês). `POST /savings/:id/withdraw`
+aceita `to_usable` (default false, só informativo — resgates NÃO entram na
+receita do mês).
 
 ## Fluxo de autenticação
 

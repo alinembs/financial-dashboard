@@ -8,6 +8,7 @@ import { MetricCard } from "@/components/MetricCard";
 import { CategoryPie } from "@/components/charts/CategoryPie";
 import { MonthlyBar } from "@/components/charts/MonthlyBar";
 import { ForecastChart } from "@/components/charts/ForecastChart";
+import { MonthOutflowsChart } from "@/components/charts/MonthOutflowsChart";
 import { NewTransactionModal } from "@/components/NewTransactionModal";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { NetWorthCard } from "@/components/ui/NetWorthCard";
@@ -154,6 +155,25 @@ function Dashboard() {
     }
     return Array.from(map.values()).sort((a, b) => b.value - a.value);
   }, [overview, transactions, categories]);
+
+  // Saídas do mês p/ o gráfico de barras (modelo do fluxo projetado).
+  const outflowsData = useMemo(
+    () =>
+      overview
+        ? [
+            {
+              month: ym,
+              assinaturas: Number(overview.subscriptions_total ?? 0),
+              gastos: Number(overview.total_spent ?? 0),
+              parcelamentos: Number(overview.parcelamentos_mes ?? 0),
+              dividas_fisicas: Number(overview.dividas_fisicas_mes ?? 0),
+              dividas_juridicas: Number(overview.dividas_juridicas_mes ?? 0),
+              aportes: Number(overview.aportes_mes ?? 0),
+            },
+          ]
+        : [],
+    [overview, ym],
+  );
 
   // Build alert items
   const alertItems = useMemo(() => {
@@ -310,6 +330,13 @@ function Dashboard() {
         {overview?.cash_flow_projection && overview.cash_flow_projection.length > 0 && (
           <Section title="Fluxo de Caixa Projetado — próximos 3 meses">
             <ForecastChart data={overview.cash_flow_projection} />
+          </Section>
+        )}
+
+        {/* Saídas do mês */}
+        {outflowsData.length > 0 && (
+          <Section title="Saídas do mês">
+            <MonthOutflowsChart data={outflowsData} />
           </Section>
         )}
 
