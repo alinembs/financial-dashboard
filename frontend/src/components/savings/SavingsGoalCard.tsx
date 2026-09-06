@@ -63,6 +63,7 @@ export function SavingsGoalCard({ goal, onOpenHistory }: SavingsGoalCardProps) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["savings-goals"] });
       qc.invalidateQueries({ queryKey: ["dashboard-overview"] });
+      qc.invalidateQueries({ queryKey: ["dashboard-summary"] });
       setDepositOpen(false);
       setAmount("");
       setNote("");
@@ -80,6 +81,7 @@ export function SavingsGoalCard({ goal, onOpenHistory }: SavingsGoalCardProps) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["savings-goals"] });
       qc.invalidateQueries({ queryKey: ["dashboard-overview"] });
+      qc.invalidateQueries({ queryKey: ["dashboard-summary"] });
       setWithdrawOpen(false);
       setAmount("");
       setNote("");

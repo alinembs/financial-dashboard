@@ -46,6 +46,7 @@ function PhysicalDebtorCard({ debtor }: { debtor: PhysicalDebtor }) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["physical-debts"] });
       qc.invalidateQueries({ queryKey: ["dashboard-overview"] });
+      qc.invalidateQueries({ queryKey: ["dashboard-summary"] });
       setPayOpen(false);
       setAmount("");
       setNote("");
@@ -275,6 +276,7 @@ function LegalDebtCard({ debt }: { debt: LegalDebt }) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["legal-debts"] });
       qc.invalidateQueries({ queryKey: ["dashboard-overview"] });
+      qc.invalidateQueries({ queryKey: ["dashboard-summary"] });
       setPayOpen(false);
     },
   });
