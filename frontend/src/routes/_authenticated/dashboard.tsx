@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -49,10 +49,14 @@ function Dashboard() {
   const [modalOpen, setModalOpen] = useState(false);
   const ym = ymKey(month);
 
+  const navigate = useNavigate();
+
+  // Lista detalhada do mês (tabela). Demais agregados vêm do summary.
   const transactionsQ = useQuery({
     queryKey: ["transactions", ym],
     queryFn: async () =>
       (await api.get<Transaction[]>("/transactions", { params: { month: ym } })).data,
+    staleTime: 30_000,
   });
   const categoriesQ = useQuery({
     queryKey: ["categories"],
@@ -61,20 +65,6 @@ function Dashboard() {
   const paymentsQ = useQuery({
     queryKey: ["payment-methods"],
     queryFn: async () => (await api.get<PaymentMethod[]>("/payment-methods")).data,
-  });
-  const installmentsQ = useQuery({
-    queryKey: ["installments", ym],
-    queryFn: async () =>
-      (await api.get<InstallmentGroup[]>("/installments", { params: { month: ym } })).data,
-  });
-  const monthlyVariationQ = useQuery({
-    queryKey: ["dashboard", "monthly-variation", ym],
-    queryFn: async () =>
-      (
-        await api.get<{ month: string; total: number }[]>("/dashboard/monthly-variation", {
-          params: { months: 12, until: ym },
-        })
-      ).data,
   });
   const overviewQ = useQuery({
     queryKey: ["dashboard-summary", ym],
@@ -88,25 +78,71 @@ function Dashboard() {
   const paymentMethods = paymentsQ.data ?? [];
   const overview = overviewQ.data;
 
-  const totalMonth = useMemo(
+  // Total do mês: prefere o agregado do summary; cai p/ soma local durante load.
+  const transactionsTotal = useMemo(
     () => transactions.reduce((s, t) => s + Number(t.amount || 0), 0),
     [transactions],
   );
+  const totalMonth = overview?.total_spent ?? transactionsTotal;
+
+  // Assinaturas: prefere subscriptions_list/total do summary.
   const subscriptions = useMemo(
-    () => transactions.filter((t) => t.type === "subscription"),
-    [transactions],
+    () => overview?.subscriptions_list ?? transactions.filter((t) => t.type === "subscription"),
+    [overview, transactions],
   );
-  const subscriptionsTotal = subscriptions.reduce((s, t) => s + Number(t.amount || 0), 0);
+  const subscriptionsTotal =
+    overview?.subscriptions_total ??
+    subscriptions.reduce((s, t) => s + Number(t.amount || 0), 0);
+  // Faturas por cartão: prefere by_payment_method do summary.
+  const creditCardTotals = useMemo(() => {
+    if (overview?.by_payment_method?.length) {
+      return overview.by_payment_method
+        .filter((p) => p.type === "credit_card")
+        .map((p) => ({
+          id: p.id ?? p.payment_method ?? "",
+          name: p.payment_method ?? "—",
+          total: Number(p.total || 0),
+        }));
+    }
+    return paymentMethods
+      .filter((p) => p.type === "credit_card")
+      .map((card) => ({
+        id: card.id,
+        name: card.name,
+        total: transactions
+          .filter((t) => t.payment_method_id === card.id)
+          .reduce((s, t) => s + Number(t.amount || 0), 0),
+      }));
+  }, [overview, paymentMethods, transactions]);
 
-  const creditCards = paymentMethods.filter((p) => p.type === "credit_card");
-  const creditCardTotals = creditCards.map((card) => {
-    const total = transactions
-      .filter((t) => t.payment_method_id === card.id)
-      .reduce((s, t) => s + Number(t.amount || 0), 0);
-    return { ...card, total };
-  });
+  // Parcelamentos ativos: prefere active_installments do summary.
+  const installments: InstallmentGroup[] = useMemo(() => {
+    if (overview?.active_installments?.length) {
+      return overview.active_installments.map((a) => {
+        const total = Number(a.total_parcelas || 0);
+        const remaining = Number(a.remaining || 0);
+        return {
+          id: a.installment_group_id,
+          description: a.description,
+          total_installments: total,
+          current_installment: total - remaining + 1,
+          installment_amount: remaining > 0 ? Number(a.remaining_amount || 0) / remaining : 0,
+          next_due_date: a.next_due,
+        };
+      });
+    }
+    return [];
+  }, [overview]);
 
+  // Gastos por categoria: prefere by_category do summary.
   const categoryData = useMemo(() => {
+    if (overview?.by_category?.length) {
+      return overview.by_category.map((c) => ({
+        name: c.category ?? "Sem categoria",
+        value: Number(c.total || 0),
+        color: c.color || "#F5D800",
+      }));
+    }
     const map = new Map<string, { name: string; value: number; color: string }>();
     for (const t of transactions) {
       const cat = t.category ?? categories.find((c) => c.id === t.category_id);
@@ -116,43 +152,45 @@ function Dashboard() {
       map.set(cat.id, cur);
     }
     return Array.from(map.values()).sort((a, b) => b.value - a.value);
-  }, [transactions, categories]);
+  }, [overview, transactions, categories]);
 
   // Build alert items
   const alertItems = useMemo(() => {
     if (!overview?.alerts) return [];
     const a = overview.alerts;
+    const goDebts = () => navigate({ to: "/debts" });
+    const goSavings = () => navigate({ to: "/savings" });
     const items = [];
     if (a.physical_debts_due_soon > 0)
       items.push({
         id: "phys-due",
         message: `${a.physical_debts_due_soon} dívida(s) com pessoas vencendo em 7 dias`,
         actionLabel: "Ver Dívidas",
-        onAction: () => (window.location.href = "/debts"),
+        onAction: goDebts,
       });
     if (a.legal_debts_due_soon > 0)
       items.push({
         id: "legal-due",
         message: `${a.legal_debts_due_soon} parcela(s) de instituição vencendo em 7 dias`,
         actionLabel: "Ver Dívidas",
-        onAction: () => (window.location.href = "/debts"),
+        onAction: goDebts,
       });
     if (a.overdue_physical_debts > 0)
       items.push({
         id: "phys-overdue",
         message: `${a.overdue_physical_debts} dívida(s) com pessoas em atraso`,
         actionLabel: "Regularizar",
-        onAction: () => (window.location.href = "/debts"),
+        onAction: goDebts,
       });
     if (a.goals_near_completion > 0)
       items.push({
         id: "goals-near",
         message: `${a.goals_near_completion} meta(s) quase atingida(s)! 🎉`,
         actionLabel: "Ver Porquinhos",
-        onAction: () => (window.location.href = "/savings"),
+        onAction: goSavings,
       });
     return items;
-  }, [overview]);
+  }, [overview, navigate]);
 
   function prevMonth() {
     setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1));
@@ -198,7 +236,7 @@ function Dashboard() {
                 label="Receitas do Mês"
                 value={overview.monthly_income}
                 accent="yellow"
-                sub={`Previsto: ${fmtBRL(0)}`}
+                sub={`Saldo disponível: ${fmtBRL(overview.available_balance)}`}
               />
               <MetricCard
                 label="🐷 Total em Porquinhos"
@@ -237,7 +275,7 @@ function Dashboard() {
             <CategoryPie data={categoryData} />
           </Section>
           <Section title="Variação · últimos 12 meses">
-            <MonthlyBar data={monthlyVariationQ.data ?? []} />
+            <MonthlyBar data={overview?.monthly_trend ?? []} />
           </Section>
         </div>
 
@@ -249,7 +287,7 @@ function Dashboard() {
         )}
 
         <Section title="Parcelamentos ativos">
-          <InstallmentsList items={installmentsQ.data ?? []} />
+          <InstallmentsList items={installments} />
         </Section>
         <Section title="Assinaturas do mês">
           <SubscriptionsList items={subscriptions} />

@@ -1,4 +1,4 @@
-import { query, getClient } from '../db/pool.js';
+import { query, withTransaction } from '../db/pool.js';
 import { NotFoundError, ForbiddenError, AppError } from '../utils/errors.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -75,56 +75,82 @@ export async function updateGoal(id, userId, data) {
 }
 
 export async function deleteGoal(id, userId, confirmWithdrawal) {
-  const goal = await getOwned(id, userId);
-  if (['completed', 'cancelled'].includes(goal.status))
-    throw new AppError('Goal is already closed', 400);
-  if (parseFloat(goal.current_amount) > 0 && !confirmWithdrawal)
-    throw new AppError('Goal has balance. Send { confirm_withdrawal: true } to proceed', 400);
-
-  if (parseFloat(goal.current_amount) > 0) {
-    await query(
-      `INSERT INTO savings_transactions (goal_id, user_id, type, amount, note, date)
-       VALUES ($1,$2,'withdrawal',$3,'Auto-withdrawal on cancellation',$4)`,
-      [id, userId, goal.current_amount, today()]
+  return withTransaction(async (client) => {
+    const locked = await client.query(
+      'SELECT * FROM savings_goals WHERE id = $1 FOR UPDATE',
+      [id]
     );
-  }
-  const { rows } = await query(
-    `UPDATE savings_goals SET status = 'cancelled', updated_at = NOW()
-     WHERE id = $1 RETURNING id, status`,
-    [id]
-  );
-  return rows[0];
+    const goal = locked.rows[0];
+    if (!goal) throw new NotFoundError('Savings goal');
+    if (goal.user_id !== userId) throw new ForbiddenError('Access denied');
+    if (['completed', 'cancelled'].includes(goal.status))
+      throw new AppError('Goal is already closed', 400);
+    // Re-checa o saldo DENTRO da tx, sob lock (evita corrida com deposit/withdraw)
+    if (parseFloat(goal.current_amount) > 0 && !confirmWithdrawal)
+      throw new AppError('Goal has balance. Send { confirm_withdrawal: true } to proceed', 400);
+
+    if (parseFloat(goal.current_amount) > 0) {
+      await client.query(
+        `INSERT INTO savings_transactions (goal_id, user_id, type, amount, note, date)
+         VALUES ($1,$2,'withdrawal',$3,'Auto-withdrawal on cancellation',$4)`,
+        [id, userId, goal.current_amount, today()]
+      );
+    }
+    const { rows } = await client.query(
+      `UPDATE savings_goals SET status = 'cancelled', updated_at = NOW()
+       WHERE id = $1 RETURNING id, status`,
+      [id]
+    );
+    return rows[0];
+  });
 }
 
 export async function deposit(userId, goalId, data) {
-  const goal = await getOwned(goalId, userId);
-  if (goal.status !== 'active') throw new AppError('Goal is not active', 400);
+  return withTransaction(async (client) => {
+    const locked = await client.query(
+      'SELECT * FROM savings_goals WHERE id = $1 FOR UPDATE',
+      [goalId]
+    );
+    const goal = locked.rows[0];
+    if (!goal) throw new NotFoundError('Savings goal');
+    if (goal.user_id !== userId) throw new ForbiddenError('Access denied');
+    if (goal.status !== 'active') throw new AppError('Goal is not active', 400);
 
-  const { rows: tx } = await query(
-    `INSERT INTO savings_transactions (goal_id, user_id, type, amount, note, date, is_automatic)
-     VALUES ($1,$2,'deposit',$3,$4,$5,$6) RETURNING *`,
-    [goalId, userId, data.amount, data.note ?? null, data.date ?? today(), data.is_automatic ?? false]
-  );
-  const { rows: updated } = await query(
-    `SELECT id, current_amount, status FROM savings_goals WHERE id = $1`, [goalId]
-  );
-  return { transaction: tx[0], goal: updated[0] };
+    const { rows: tx } = await client.query(
+      `INSERT INTO savings_transactions (goal_id, user_id, type, amount, note, date, is_automatic)
+       VALUES ($1,$2,'deposit',$3,$4,$5,$6) RETURNING *`,
+      [goalId, userId, data.amount, data.note ?? null, data.date ?? today(), data.is_automatic ?? false]
+    );
+    const { rows: updated } = await client.query(
+      `SELECT id, current_amount, status FROM savings_goals WHERE id = $1`, [goalId]
+    );
+    return { transaction: tx[0], goal: updated[0] };
+  });
 }
 
 export async function withdraw(userId, goalId, data) {
-  const goal = await getOwned(goalId, userId);
-  if (parseFloat(goal.current_amount) < data.amount)
-    throw new AppError(`Insufficient balance. Available: ${goal.current_amount}`, 400);
+  return withTransaction(async (client) => {
+    const locked = await client.query(
+      'SELECT * FROM savings_goals WHERE id = $1 FOR UPDATE',
+      [goalId]
+    );
+    const goal = locked.rows[0];
+    if (!goal) throw new NotFoundError('Savings goal');
+    if (goal.user_id !== userId) throw new ForbiddenError('Access denied');
+    // Re-checa o saldo DENTRO da tx, sob lock (fecha a janela check-then-insert)
+    if (parseFloat(goal.current_amount) < data.amount)
+      throw new AppError(`Insufficient balance. Available: ${goal.current_amount}`, 400);
 
-  const { rows: tx } = await query(
-    `INSERT INTO savings_transactions (goal_id, user_id, type, amount, note, date)
-     VALUES ($1,$2,'withdrawal',$3,$4,$5) RETURNING *`,
-    [goalId, userId, data.amount, data.note ?? null, data.date ?? today()]
-  );
-  const { rows: updated } = await query(
-    `SELECT id, current_amount, status FROM savings_goals WHERE id = $1`, [goalId]
-  );
-  return { transaction: tx[0], goal: updated[0] };
+    const { rows: tx } = await client.query(
+      `INSERT INTO savings_transactions (goal_id, user_id, type, amount, note, date)
+       VALUES ($1,$2,'withdrawal',$3,$4,$5) RETURNING *`,
+      [goalId, userId, data.amount, data.note ?? null, data.date ?? today()]
+    );
+    const { rows: updated } = await client.query(
+      `SELECT id, current_amount, status FROM savings_goals WHERE id = $1`, [goalId]
+    );
+    return { transaction: tx[0], goal: updated[0] };
+  });
 }
 
 export async function listTransactions(userId, goalId, page = 1, limit = 20, type) {

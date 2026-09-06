@@ -22,20 +22,20 @@ export function GoalHistoryModal({ goal, onClose }: GoalHistoryModalProps) {
     queryKey: ["savings-transactions", goal.id],
     queryFn: async () =>
       (
-        await api.get<{ transactions: SavingsTransaction[]; total: number }>(
-          `/savings/goals/${goal.id}/transactions`,
+        await api.get<{ data: SavingsTransaction[]; meta: { total: number } }>(
+          `/savings/${goal.id}/transactions`,
           { params: { limit: 50 } },
         )
       ).data,
   });
 
-  const transactions = txQ.data?.transactions ?? [];
+  const transactions = txQ.data?.data ?? [];
 
   // Build cumulative chart data
   const chartData = (() => {
     let running = 0;
     return [...transactions].reverse().map((t) => {
-      running += t.type === "deposit" ? t.amount : -t.amount;
+      running += t.type === "deposit" ? Number(t.amount) : -Number(t.amount);
       return {
         date: t.date.slice(5), // MM-DD
         saldo: running,

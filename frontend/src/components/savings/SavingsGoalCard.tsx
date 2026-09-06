@@ -19,7 +19,7 @@ export function SavingsGoalCard({ goal, onOpenHistory }: SavingsGoalCardProps) {
 
   const depositMut = useMutation({
     mutationFn: () =>
-      api.post(`/savings/goals/${goal.id}/deposit`, {
+      api.post(`/savings/${goal.id}/deposit`, {
         amount: parseFloat(amount),
         note: note || undefined,
         date: new Date().toISOString().slice(0, 10),
@@ -35,7 +35,7 @@ export function SavingsGoalCard({ goal, onOpenHistory }: SavingsGoalCardProps) {
 
   const withdrawMut = useMutation({
     mutationFn: () =>
-      api.post(`/savings/goals/${goal.id}/withdraw`, {
+      api.post(`/savings/${goal.id}/withdraw`, {
         amount: parseFloat(amount),
         note: note || undefined,
         date: new Date().toISOString().slice(0, 10),

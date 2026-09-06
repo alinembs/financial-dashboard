@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { api, setToken } from "@/lib/api";
-import type { AuthResponse } from "@/types";
+import { api } from "@/lib/api";
+import type { User } from "@/types";
 
 export const Route = createFileRoute("/register")({
   ssr: false,
@@ -45,9 +45,10 @@ function RegisterPage() {
     setLoading(true);
     setError(null);
     try {
-      const { data } = await api.post<AuthResponse>("/auth/register", { email, password });
-      setToken(data.access_token);
-      navigate({ to: "/dashboard" });
+      // O backend (POST /auth/register) retorna { message, user } — sem tokens.
+      // Conta criada → segue para o login (sem auto-login fantasma).
+      await api.post<{ message: string; user: User }>("/auth/register", { email, password });
+      navigate({ to: "/login" });
     } catch (err: any) {
       setError(err?.response?.data?.message ?? "Falha no cadastro");
     } finally {

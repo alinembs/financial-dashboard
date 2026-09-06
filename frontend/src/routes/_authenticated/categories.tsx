@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_authenticated/categories")({
 
 const PM_TYPES: { value: PaymentMethodType; label: string }[] = [
   { value: "credit_card", label: "Cartão de crédito" },
-  { value: "debit_card", label: "Cartão de débito" },
+  { value: "debit", label: "Cartão de débito" },
   { value: "cash", label: "Dinheiro" },
   { value: "pix", label: "Pix" },
   { value: "other", label: "Outro" },

@@ -13,7 +13,7 @@ import * as physicalCtrl from '../controllers/debts.physical.controller.js';
 import * as savingsCtrl  from '../controllers/savings.controller.js';
 import * as incomeCtrl   from '../controllers/income.controller.js';
 
-import { registerSchema, loginSchema, refreshSchema }                        from '../validators/auth.validators.js';
+import { registerSchema, loginSchema, refreshSchema, changePasswordSchema }                        from '../validators/auth.validators.js';
 import { createCategorySchema, updateCategorySchema }                        from '../validators/category.validators.js';
 import { createPaymentMethodSchema, updatePaymentMethodSchema }              from '../validators/paymentMethod.validators.js';
 import { createTransactionSchema, updateTransactionSchema, listTransactionsQuerySchema } from '../validators/transaction.validators.js';
@@ -31,6 +31,10 @@ router.post('/auth/refresh',  validate(refreshSchema),   authCtrl.refresh);
 router.post('/auth/logout',   validate(refreshSchema),   authCtrl.logout);
 
 router.use(authenticate);
+
+// ── Auth (protegido) ─────────────────────────────────────────
+router.get('/auth/me',       authCtrl.me);
+router.put('/auth/password', validate(changePasswordSchema), authCtrl.changePassword);
 
 // ── Categories ───────────────────────────────────────────────
 router.get   ('/categories',     catCtrl.list);

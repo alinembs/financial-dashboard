@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { to: "/savings", icon: "🐷", label: "Porquinhos", alertKey: "goals_near_completion" as const },
   { to: "/debts", icon: "💳", label: "Dívidas", alertKey: "physical_debts_due_soon" as const },
   { to: "/income", icon: "💰", label: "Receitas" },
+  { to: "/settings", icon: "⚙️", label: "Ajustes" },
 ] as const;
 
 interface SidebarProps {

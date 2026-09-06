@@ -7,7 +7,7 @@ import { TabSwitcher } from "@/components/ui/TabSwitcher";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Header, PageShell } from "@/components/Header";
 
-import type { PhysicalDebtor, LegalDebt } from "@/types";
+import type { PhysicalDebtor, LegalDebt, LegalDebtType } from "@/types";
 import { Sidebar } from "@/components/Sidebar";
 
 export const Route = createFileRoute("/_authenticated/debts")({
@@ -212,7 +212,7 @@ function LegalDebtCard({ debt }: { debt: LegalDebt }) {
 
   const payMut = useMutation({
     mutationFn: () =>
-      api.post(`/legal-debts/${debt.id}/payment`, {
+      api.post(`/legal-debts/${debt.id}/pay`, {
         installment_number: debt.current_installment,
         amount_paid: parseFloat(amountPaid),
         payment_date: payDate,
@@ -461,12 +461,11 @@ function NewPhysicalModal({ onClose }: { onClose: () => void }) {
 
 // ── New Legal Debt Modal ───────────────────────────────────────────────────────
 
-const LEGAL_TYPES = [
+const LEGAL_TYPES: { value: LegalDebtType; label: string }[] = [
   { value: "loan", label: "Empréstimo" },
   { value: "financing", label: "Financiamento" },
   { value: "credit_card", label: "Cartão de Crédito" },
-  { value: "student_loan", label: "Financiamento Estudantil" },
-  { value: "personal_credit", label: "Crédito Pessoal" },
+  { value: "overdraft", label: "Cheque Especial" },
   { value: "other", label: "Outro" },
 ];
 
@@ -474,7 +473,7 @@ function NewLegalModal({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const [form, setForm] = useState({
     institution_name: "",
-    debt_type: "loan",
+    debt_type: "loan" as LegalDebtType,
     contracted_amount: "",
     total_installments: "",
     installment_amount: "",

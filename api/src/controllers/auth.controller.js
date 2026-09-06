@@ -22,7 +22,19 @@ export async function refresh(req, res, next) {
 }
 export async function logout(req, res, next) {
   try {
-    authService.logout(req.body);
+    await authService.logout(req.body);
     noContent(res);
+  } catch (e) { next(e); }
+}
+export async function me(req, res, next) {
+  try {
+    const user = await authService.me(req.userId);
+    success(res, user);
+  } catch (e) { next(e); }
+}
+export async function changePassword(req, res, next) {
+  try {
+    await authService.changePassword(req.userId, req.body);
+    success(res, { message: 'Password changed successfully' });
   } catch (e) { next(e); }
 }

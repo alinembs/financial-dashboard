@@ -14,7 +14,7 @@ docker compose ps         # Aguarde "healthy" em ambos
 
 ## Endpoints
 
-Base URL: `http://localhost:3001/api/v1`
+Base URL: `http://localhost:3101/api/v1`
 
 | Método | Rota | Auth | Descrição |
 |--------|------|------|-----------|
@@ -22,6 +22,8 @@ Base URL: `http://localhost:3001/api/v1`
 | POST | `/auth/login` | ❌ | Login → tokens |
 | POST | `/auth/refresh` | ❌ | Renovar access_token |
 | POST | `/auth/logout` | ❌ | Invalidar refresh_token |
+| GET | `/auth/me` | ✅ | Perfil do usuário autenticado |
+| PUT | `/auth/password` | ✅ | Trocar senha (revoga outras sessões) |
 | GET | `/categories` | ✅ | Listar categorias |
 | POST | `/categories` | ✅ | Criar categoria |
 | PUT | `/categories/:id` | ✅ | Editar categoria |
@@ -39,16 +41,20 @@ Base URL: `http://localhost:3001/api/v1`
 
 ## Fluxo de autenticação
 
+> **Rate limits:** global `300 req / 15min` por IP; rotas `/auth/*` limitadas a
+> `20 req / 15min` por IP (resposta `429 { "error": "..." }` + headers
+> `RateLimit-*`). Em caso de `429`, aguarde o `RateLimit-Reset` antes de retentar.
+
 ```bash
 # 1. Login
-curl -X POST http://localhost:3001/api/v1/auth/login \
+curl -X POST http://localhost:3101/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"demo@financeiro.local","password":"demo1234"}'
 
 # Response → salve access_token e refresh_token
 
 # 2. Usar endpoint protegido
-curl http://localhost:3001/api/v1/dashboard/summary?month=2026-06 \
+curl http://localhost:3101/api/v1/dashboard/summary?month=2026-06 \
   -H "Authorization: Bearer <access_token>"
 ```
 

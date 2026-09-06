@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { api, setToken } from "@/lib/api";
+import { api, setToken, setTokens } from "@/lib/api";
 import type { AuthResponse } from "@/types";
 
 export const Route = createFileRoute("/login")({
@@ -103,7 +103,8 @@ function LoginPage() {
     setError(null);
     try {
       const { data } = await api.post<AuthResponse>("/auth/login", { email, password });
-      setToken(data.access_token);
+      if (data.refresh_token) setTokens(data.access_token, data.refresh_token);
+      else setToken(data.access_token);
       navigate({ to: "/dashboard" });
     } catch (err: any) {
       setError(err?.response?.data?.message ?? "Falha no login");

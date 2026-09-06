@@ -1,24 +1,50 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import { pool } from './db/pool.js';
 import router from './routes/index.js';
 import { errorHandler } from './middlewares/errorHandler.js';
+import { authLimiter, globalLimiter } from './middlewares/rateLimit.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-const allowedOrigins = (process.env.CORS_ORIGIN || '*')
+// Desabilita header X-Powered-By (helmet também remove, redundância intencional)
+app.disable('x-powered-by');
+
+// Necessário atrás de reverse proxy (compose/nginx) para rate-limit por IP correto
+app.set('trust proxy', 1);
+
+// Headers de segurança — API JSON: CSP desativado (sem conteúdo HTML servido)
+app.use(helmet({ contentSecurityPolicy: false }));
+
+// CORS whitelist estrita: split + trim + filter empty; '*' com credentials é
+// inválido pelos browsers → rejeitado e falha fechada (nega cross-origin).
+const allowedOrigins = (process.env.CORS_ORIGIN || '')
   .split(',')
-  .map(o => o.trim());
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+if (allowedOrigins.includes('*')) {
+  console.warn('[API] CORS_ORIGIN="*" é incompatível com credentials:true — negando cross-origin (fail closed). Configure origens explícitas.');
+  allowedOrigins.length = 0;
+}
 
 app.use(cors({
-  origin: allowedOrigins.length === 1 && allowedOrigins[0] === '*'
-    ? '*'
-    : allowedOrigins,
+  origin: (origin, callback) => {
+    // Requisições sem Origin (curl, healthcheck, server-to-server): permite
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.includes(origin)) return callback(null, true);
+    return callback(null, false);
+  },
   credentials: true,
 }));
-app.use(express.json());
+app.use(express.json({ limit: '100kb' }));
+
+// Rate-limit global leve + estrito em auth (antes das rotas)
+app.use(globalLimiter);
+app.use('/api/v1/auth/', authLimiter);
 
 // Health check
 app.get('/health', async (_req, res) => {

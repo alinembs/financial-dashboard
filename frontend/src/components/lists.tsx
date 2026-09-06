@@ -6,7 +6,7 @@ import type { InstallmentGroup, Transaction } from "@/types";
 export function InstallmentsList({ items }: { items: InstallmentGroup[] }) {
   const qc = useQueryClient();
   const del = useMutation({
-    mutationFn: async (id: string) => api.delete(`/transactions/installment-group/${id}`),
+    mutationFn: async (id: string) => api.delete(`/transactions/group/${id}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["transactions"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });

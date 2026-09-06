@@ -9,7 +9,7 @@
       "_type": "environment",
       "name": "Financial API – Local",
       "data": {
-        "base_url": "http://localhost:3001/api/v1",
+        "base_url": "http://localhost:3101/api/v1",
         "access_token": "",
         "refresh_token": "",
         "legal_debt_id": "",

@@ -1,6 +1,28 @@
 import { query, getClient } from '../db/pool.js';
 import { NotFoundError, ForbiddenError } from '../utils/errors.js';
 
+/**
+ * Garante que uma referência (categoria / forma de pagamento) existe
+ * e pertence ao usuário — própria (user_id) ou global (is_default).
+ * @param {'categories'|'payment_methods'} table - allowlist, nunca interpolação aberta
+ * @param {string} id - UUID da referência
+ * @param {string} userId - UUID do usuário dono da transação
+ * @param {string} label - nome amigável para erros (ex: 'Category')
+ * @throws {NotFoundError} se a referência não existir
+ * @throws {ForbiddenError} (403) se pertencer a outro usuário
+ */
+async function assertOwnedReference(table, id, userId, label) {
+  if (!['categories', 'payment_methods'].includes(table)) {
+    throw new Error(`Invalid reference table: ${table}`);
+  }
+  const result = await query(`SELECT id, user_id, is_default FROM ${table} WHERE id = $1`, [id]);
+  const row = result.rows[0];
+  if (!row) throw new NotFoundError(label);
+  if (!row.is_default && row.user_id !== userId) {
+    throw new ForbiddenError(`Access denied: ${label} does not belong to this user`);
+  }
+}
+
 export async function listTransactions(userId, filters = {}) {
   const conditions = ['t.user_id = $1'];
   const values = [userId];
@@ -39,6 +61,14 @@ export async function listTransactions(userId, filters = {}) {
 }
 
 export async function createTransaction(userId, data) {
+  // Ownership check ANTES de qualquer insert (vale p/ single e installment)
+  if (data.category_id) {
+    await assertOwnedReference('categories', data.category_id, userId, 'Category');
+  }
+  if (data.payment_method_id) {
+    await assertOwnedReference('payment_methods', data.payment_method_id, userId, 'Payment method');
+  }
+
   if (data.type === 'installment') {
     // Chama a função PL/pgSQL create_installments
     const result = await query(
@@ -84,6 +114,15 @@ async function getOwned(id, userId) {
 
 export async function updateTransaction(id, userId, data) {
   await getOwned(id, userId);
+  // IDOR fix (paridade com createTransaction): validar ownership das novas
+  // referências antes do UPDATE. `null` desvincula e não precisa validar.
+  // Regra de ownership: is_default OR user_id (ver assertOwnedReference).
+  if (data.category_id !== undefined && data.category_id !== null) {
+    await assertOwnedReference('categories', data.category_id, userId, 'Category');
+  }
+  if (data.payment_method_id !== undefined && data.payment_method_id !== null) {
+    await assertOwnedReference('payment_methods', data.payment_method_id, userId, 'Payment method');
+  }
   const fields = [], values = [];
   let i = 1;
   const allowed = ['description','amount','date','due_date','category_id','payment_method_id','is_paid'];

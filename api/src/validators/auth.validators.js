@@ -47,3 +47,27 @@ export const refreshSchema = z.object({
     .string({ required_error: 'refresh_token is required' })
     .min(1, 'refresh_token must not be empty'),
 });
+
+/**
+ * PUT /auth/password
+ * Troca a senha do usuário autenticado.
+ */
+export const changePasswordSchema = z
+  .object({
+    current_password: z
+      .string({ required_error: 'current_password is required' })
+      .min(1, 'current_password is required'),
+
+    new_password: z
+      .string({ required_error: 'new_password is required' })
+      .min(8, 'Password must be at least 8 characters')
+      .max(72, 'Password must be at most 72 characters (bcrypt limit)')
+      .regex(
+        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/,
+        'Password must contain at least one uppercase letter, one lowercase letter, and one number'
+      ),
+  })
+  .refine((data) => data.new_password !== data.current_password, {
+    path: ['new_password'],
+    message: 'New password must be different from the current password',
+  });

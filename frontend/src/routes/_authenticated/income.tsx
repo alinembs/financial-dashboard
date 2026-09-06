@@ -17,7 +17,7 @@ import {
   Cell,
   ReferenceLine,
 } from "recharts";
-import type { Income, IncomeSummary, IncomeCategory } from "@/types";
+import type { Income, IncomeSummary, IncomeCategory, RecurrenceFrequency } from "@/types";
 import { Sidebar } from "@/components/Sidebar";
 
 export const Route = createFileRoute("/_authenticated/income")({
@@ -30,7 +30,7 @@ const INCOME_TYPES = [
   { value: "freelance", label: "Freelance" },
   { value: "investment", label: "Investimento" },
   { value: "rental", label: "Aluguel" },
-  { value: "bonus", label: "Bônus" },
+  { value: "pension", label: "Pensão" },
   { value: "gift", label: "Presente" },
   { value: "other", label: "Outro" },
 ];
@@ -54,7 +54,7 @@ function NewIncomeModal({
     category_id: "",
     is_received: true,
     is_recurring: false,
-    recurrence_frequency: "monthly" as "weekly" | "biweekly" | "monthly" | "yearly",
+    recurrence_frequency: "monthly" as RecurrenceFrequency,
     expected_date: "",
     notes: "",
   });
@@ -172,7 +172,7 @@ function NewIncomeModal({
                   <label className="font-display font-bold uppercase text-xs text-text-muted block mb-1">Frequência</label>
                   <select value={form.recurrence_frequency} onChange={(e) => set("recurrence_frequency", e.target.value)} className="brut-input">
                     <option value="weekly">Semanal</option>
-                    <option value="biweekly">Quinzenal</option>
+                    <option value="quarterly">Trimestral</option>
                     <option value="monthly">Mensal</option>
                     <option value="yearly">Anual</option>
                   </select>

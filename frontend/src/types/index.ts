@@ -10,7 +10,8 @@ export interface Category {
   icon?: string;
 }
 
-export type PaymentMethodType = "credit_card" | "debit_card" | "cash" | "pix" | "other";
+/** Alinhado ao backend: api/src/validators/paymentMethod.validators.js (PAYMENT_METHOD_TYPES). */
+export type PaymentMethodType = "credit_card" | "debit" | "pix" | "cash" | "other";
 
 export interface PaymentMethod {
   id: string;
@@ -22,19 +23,28 @@ export interface PaymentMethod {
 
 export type TransactionType = "single" | "subscription" | "installment";
 
+/** Alinhado ao backend: transactions (init.sql) + transaction.validators.js. */
 export interface Transaction {
   id: string;
+  user_id?: string;
   description: string;
   amount: number;
   date: string;
+  /** Vencimento (usado em "pagar depois"); null = à vista na data. */
+  due_date?: string | null;
+  is_paid: boolean;
   type: TransactionType;
-  category_id: string;
-  payment_method_id: string;
+  category_id: string | null;
+  payment_method_id: string | null;
+  installment_number?: number | null;
+  /** Total de parcelas do grupo (coluna real: installment_total). */
+  installment_total?: number | null;
+  installment_group_id?: string | null;
+  /** @deprecated alias legado de installment_total (usado em lists.tsx). */
   installments?: number;
-  installment_number?: number;
-  installment_group_id?: string;
   category?: Category;
   payment_method?: PaymentMethod;
+  created_at?: string;
 }
 
 export interface InstallmentGroup {
@@ -51,6 +61,18 @@ export interface InstallmentGroup {
 export interface AuthResponse {
   access_token: string;
   refresh_token: string;
+  user: User;
+}
+
+/** Resposta de POST /auth/refresh (sem user). */
+export interface RefreshResponse {
+  access_token: string;
+  refresh_token: string;
+}
+
+/** Resposta de POST /auth/register — sem tokens, exige login em seguida. */
+export interface RegisterResponse {
+  message: string;
   user: User;
 }
 
@@ -122,13 +144,8 @@ export interface PhysicalPayment {
 // ── Legal Debts / Devedores Jurídicos ─────────────────────────────────────────
 
 export type LegalDebtStatus = "active" | "paid" | "renegotiated" | "defaulted" | "cancelled";
-export type LegalDebtType =
-  | "loan"
-  | "financing"
-  | "credit_card"
-  | "student_loan"
-  | "personal_credit"
-  | "other";
+/** Alinhado ao backend: debts.legal.validators.js (DEBT_TYPES). */
+export type LegalDebtType = "loan" | "financing" | "credit_card" | "overdraft" | "other";
 
 export interface LegalDebt {
   id: string;
@@ -169,15 +186,20 @@ export interface LegalDebtSummary {
 
 // ── Income / Receitas ─────────────────────────────────────────────────────────
 
+/**
+ * Alinhado ao backend: income.validators.js (INCOME_TYPES).
+ * NOTA: o backend NÃO tem "bonus" (400 se enviado) e TEM "pension".
+ */
 export type IncomeType =
   | "salary"
   | "freelance"
   | "investment"
   | "rental"
-  | "bonus"
+  | "pension"
   | "gift"
   | "other";
-export type RecurrenceFrequency = "weekly" | "biweekly" | "monthly" | "yearly";
+/** Alinhado ao backend: income.validators.js (FREQUENCIES). */
+export type RecurrenceFrequency = "weekly" | "monthly" | "quarterly" | "yearly";
 
 export interface IncomeCategory {
   id: string;
@@ -233,11 +255,56 @@ export interface DashboardAlerts {
   overdue_physical_debts: number;
 }
 
+export interface DashboardByCategory {
+  id: string | null;
+  category: string | null;
+  color: string | null;
+  icon?: string | null;
+  total: number;
+  percentage: number;
+}
+
+export interface DashboardByPaymentMethod {
+  id: string | null;
+  payment_method: string | null;
+  type: PaymentMethodType | null;
+  color: string | null;
+  total: number;
+}
+
+/** Parcelamento ativo agregado (1 linha por installment_group_id). */
+export interface ActiveInstallment {
+  installment_group_id: string;
+  description: string;
+  total_amount: number;
+  total_parcelas: number;
+  remaining: number;
+  next_due: string | null;
+  remaining_amount: number;
+}
+
+export interface MonthlyTrendPoint {
+  month: string;
+  total: number;
+}
+
 export interface DashboardOverview {
+  month: string;
+  // Gastos
+  /** Total gasto no mês (fonte preferida p/ "Gasto total do mês"). */
+  total_spent: number;
+  by_category: DashboardByCategory[];
+  by_payment_method: DashboardByPaymentMethod[];
+  subscriptions_total: number;
+  subscriptions_list: Transaction[];
+  active_installments: ActiveInstallment[];
+  monthly_trend: MonthlyTrendPoint[];
+  // Overview financeiro
   available_balance: number;
   total_saved_in_goals: number;
   monthly_income: number;
-  monthly_expenses: number;
+  /** @deprecated o backend não retorna este campo; usar total_spent. */
+  monthly_expenses?: number;
   total_physical_debt: number;
   total_legal_debt: number;
   net_worth: number;
