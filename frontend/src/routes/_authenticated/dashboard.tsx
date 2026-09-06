@@ -259,13 +259,19 @@ function Dashboard() {
           {overview && (
             <>
               <MetricCard
-                label="Receitas usáveis"
-                value={overview.receitas_usaveis ?? 0}
+                label="Disponível"
+                value={overview.disponivel ?? 0}
+                accent={(overview.disponivel ?? 0) < 0 ? "red" : undefined}
+                sub={(overview.disponivel ?? 0) < 0 ? "faltou" : undefined}
+              />
+              <MetricCard
+                label="🐷 Disponível fixo"
+                value={overview.disponivel_fixo ?? 0}
                 accent="yellow"
               />
               <MetricCard
-                label="🐷 Travada no porquinho"
-                value={overview.receita_travada ?? 0}
+                label="Disponível total"
+                value={overview.disponivel_total ?? 0}
                 accent="yellow"
               />
               <MetricCard
@@ -274,12 +280,6 @@ function Dashboard() {
                 accent="yellow"
               />
               <MetricCard label={`Sobra de ${prevLabel}`} value={overview.sobra_anterior ?? 0} />
-              <MetricCard
-                label="Disponível"
-                value={overview.disponivel ?? 0}
-                accent={(overview.disponivel ?? 0) < 0 ? "red" : undefined}
-                sub={(overview.disponivel ?? 0) < 0 ? "faltou" : undefined}
-              />
             </>
           )}
         </div>

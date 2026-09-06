@@ -79,6 +79,6 @@ export function CarryoverConfirmModal(p: Props) {
   );
 }
 
-export function needsCarryoverConfirm(usaveisMes: number, valor: number): boolean {
-  return usaveisMes < valor;
+export function needsCarryoverConfirm(disponivelMes: number, valor: number): boolean {
+  return disponivelMes < valor;
 }

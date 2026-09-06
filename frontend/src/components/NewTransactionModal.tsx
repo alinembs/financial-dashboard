@@ -43,7 +43,7 @@ export function NewTransactionModal({ open, onClose }: Props) {
     enabled: open,
   });
 
-  // Overview do mês do lançamento (receitas_usaveis/sobra_anterior p/ carryover).
+  // Overview do mês do lançamento (disponivel/sobra_anterior p/ carryover).
   const ym = date.slice(0, 7);
   const { data: overview } = useQuery({
     queryKey: ["dashboard-summary", ym],
@@ -52,7 +52,7 @@ export function NewTransactionModal({ open, onClose }: Props) {
     enabled: open,
     staleTime: 60_000,
   });
-  const usaveisMes = overview?.receitas_usaveis ?? 0;
+  const disponivelMes = overview?.disponivel ?? 0;
   const sobraAnterior = overview?.sobra_anterior ?? 0;
   const [yNum, mNum] = ym.split("-").map(Number);
   const monthLabel = new Date(yNum, mNum - 1, 1)
@@ -64,7 +64,7 @@ export function NewTransactionModal({ open, onClose }: Props) {
 
   const trySubmit = () => {
     setError(null);
-    if (needsCarryoverConfirm(usaveisMes, Number(amount))) {
+    if (needsCarryoverConfirm(disponivelMes, Number(amount))) {
       setCarryOpen(true);
       return;
     }

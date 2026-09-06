@@ -21,12 +21,10 @@ export function SavingsGoalCard({ goal, onOpenHistory }: SavingsGoalCardProps) {
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
-  const [toUsable, setToUsable] = useState(true);
   const [carryOpen, setCarryOpen] = useState(false);
   const navigate = useNavigate();
-  const monthName = new Date().toLocaleString("pt-BR", { month: "long" });
 
-  // Overview do mês do aporte (receitas_usaveis/sobra_anterior p/ carryover).
+  // Overview do mês do aporte (disponivel/sobra_anterior p/ carryover).
   const ym = new Date().toISOString().slice(0, 7);
   const { data: overview } = useQuery({
     queryKey: ["dashboard-summary", ym],
@@ -35,7 +33,7 @@ export function SavingsGoalCard({ goal, onOpenHistory }: SavingsGoalCardProps) {
     enabled: depositOpen,
     staleTime: 60_000,
   });
-  const usaveisMes = overview?.receitas_usaveis ?? 0;
+  const disponivelMes = overview?.disponivel ?? 0;
   const sobraAnterior = overview?.sobra_anterior ?? 0;
   const [yNum, mNum] = ym.split("-").map(Number);
   const monthLabel = new Date(yNum, mNum - 1, 1)
@@ -46,7 +44,7 @@ export function SavingsGoalCard({ goal, onOpenHistory }: SavingsGoalCardProps) {
     .replace(" de ", "/");
 
   const tryDeposit = () => {
-    if (needsCarryoverConfirm(usaveisMes, Number(amount))) {
+    if (needsCarryoverConfirm(disponivelMes, Number(amount))) {
       setCarryOpen(true);
       return;
     }
@@ -76,7 +74,6 @@ export function SavingsGoalCard({ goal, onOpenHistory }: SavingsGoalCardProps) {
         amount: parseFloat(amount),
         note: note || undefined,
         date: new Date().toISOString().slice(0, 10),
-        to_usable: toUsable,
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["savings-goals"] });
@@ -85,7 +82,6 @@ export function SavingsGoalCard({ goal, onOpenHistory }: SavingsGoalCardProps) {
       setWithdrawOpen(false);
       setAmount("");
       setNote("");
-      setToUsable(true);
     },
   });
 
@@ -271,31 +267,6 @@ export function SavingsGoalCard({ goal, onOpenHistory }: SavingsGoalCardProps) {
                   onChange={(e) => setNote(e.target.value)}
                   className="brut-input"
                 />
-              </div>
-              <div>
-                <p className="font-display font-bold uppercase text-xs text-text-muted block mb-1">
-                  Vira receita usável de {monthName}?
-                </p>
-                <div className="flex gap-4">
-                  <label className="font-mono text-sm flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="radio"
-                      name={`to-usable-${goal.id}`}
-                      checked={toUsable}
-                      onChange={() => setToUsable(true)}
-                    />
-                    Sim
-                  </label>
-                  <label className="font-mono text-sm flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="radio"
-                      name={`to-usable-${goal.id}`}
-                      checked={!toUsable}
-                      onChange={() => setToUsable(false)}
-                    />
-                    Não
-                  </label>
-                </div>
               </div>
             </div>
             {amount && parseFloat(amount) > goal.current_amount && (

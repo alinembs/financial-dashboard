@@ -57,7 +57,7 @@ function PhysicalDebtorCard({ debtor }: { debtor: PhysicalDebtor }) {
     ? Math.max(0, debtor.current_balance - parseFloat(amount))
     : null;
 
-  // Overview do mês do pagamento (receitas_usaveis/sobra_anterior p/ carryover).
+  // Overview do mês do pagamento (disponivel/sobra_anterior p/ carryover).
   const physYm = payDate.slice(0, 7);
   const { data: physOverview } = useQuery({
     queryKey: ["dashboard-summary", physYm],
@@ -66,7 +66,7 @@ function PhysicalDebtorCard({ debtor }: { debtor: PhysicalDebtor }) {
     enabled: payOpen,
     staleTime: 60_000,
   });
-  const physUsaveis = physOverview?.receitas_usaveis ?? 0;
+  const physDisponivel = physOverview?.disponivel ?? 0;
   const physSobraAnterior = physOverview?.sobra_anterior ?? 0;
   const [physY, physM] = physYm.split("-").map(Number);
   const physMonthLabel = new Date(physY, physM - 1, 1)
@@ -77,7 +77,7 @@ function PhysicalDebtorCard({ debtor }: { debtor: PhysicalDebtor }) {
     .replace(" de ", "/");
 
   const tryPhysPay = () => {
-    if (needsCarryoverConfirm(physUsaveis, Number(amount))) {
+    if (needsCarryoverConfirm(physDisponivel, Number(amount))) {
       setCarryOpen(true);
       return;
     }
@@ -281,7 +281,7 @@ function LegalDebtCard({ debt }: { debt: LegalDebt }) {
     },
   });
 
-  // Overview do mês do pagamento (receitas_usaveis/sobra_anterior p/ carryover).
+  // Overview do mês do pagamento (disponivel/sobra_anterior p/ carryover).
   const legalYm = payDate.slice(0, 7);
   const { data: legalOverview } = useQuery({
     queryKey: ["dashboard-summary", legalYm],
@@ -290,7 +290,7 @@ function LegalDebtCard({ debt }: { debt: LegalDebt }) {
     enabled: payOpen,
     staleTime: 60_000,
   });
-  const legalUsaveis = legalOverview?.receitas_usaveis ?? 0;
+  const legalDisponivel = legalOverview?.disponivel ?? 0;
   const legalSobraAnterior = legalOverview?.sobra_anterior ?? 0;
   const [legalY, legalM] = legalYm.split("-").map(Number);
   const legalMonthLabel = new Date(legalY, legalM - 1, 1)
@@ -301,7 +301,7 @@ function LegalDebtCard({ debt }: { debt: LegalDebt }) {
     .replace(" de ", "/");
 
   const tryLegalPay = () => {
-    if (needsCarryoverConfirm(legalUsaveis, Number(amountPaid))) {
+    if (needsCarryoverConfirm(legalDisponivel, Number(amountPaid))) {
       setCarryOpen(true);
       return;
     }
