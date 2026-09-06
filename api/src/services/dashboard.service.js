@@ -1,5 +1,74 @@
 import { query } from '../db/pool.js';
 
+const toMonth = (d) => d.toISOString().slice(0, 7);
+function prevMonthKey(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, m - 2, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+async function monthFlows(userId, ym) {
+  const [incR, withR, depR, expR, physR, legalR] = await Promise.all([
+    query(
+      `SELECT COALESCE(SUM(amount),0) AS t FROM incomes
+       WHERE user_id=$1 AND is_received=TRUE AND TO_CHAR(received_date,'YYYY-MM')=$2`,
+      [userId, ym]),
+    query(
+      `SELECT COALESCE(SUM(amount),0) AS t FROM savings_transactions
+       WHERE user_id=$1 AND type='withdrawal' AND to_usable=TRUE AND TO_CHAR(date,'YYYY-MM')=$2`,
+      [userId, ym]),
+    query(
+      `SELECT COALESCE(SUM(amount),0) AS t FROM savings_transactions
+       WHERE user_id=$1 AND type='deposit' AND TO_CHAR(date,'YYYY-MM')=$2`,
+      [userId, ym]),
+    query(
+      `SELECT COALESCE(SUM(amount),0) AS t FROM transactions
+       WHERE user_id=$1 AND TO_CHAR(date,'YYYY-MM')=$2`,
+      [userId, ym]),
+    query(
+      `SELECT COALESCE(SUM(amount),0) AS t FROM physical_debt_payments
+       WHERE user_id=$1 AND TO_CHAR(payment_date,'YYYY-MM')=$2`,
+      [userId, ym]),
+    query(
+      `SELECT COALESCE(SUM(amount_paid),0) AS t FROM legal_debt_payments
+       WHERE user_id=$1 AND TO_CHAR(payment_date,'YYYY-MM')=$2`,
+      [userId, ym]),
+  ]);
+  const usaveis = Number(incR.rows[0].t) + Number(withR.rows[0].t);
+  const gastos = Number(expR.rows[0].t);
+  const aportes = Number(depR.rows[0].t);
+  const dividas = Number(physR.rows[0].t) + Number(legalR.rows[0].t);
+  return { usaveis, gastos, aportes, dividas, comprometido: gastos + aportes + dividas };
+}
+
+async function earliestMonth(userId) {
+  const r = await query(
+    `SELECT MIN(m) AS m FROM (
+       SELECT TO_CHAR(received_date,'YYYY-MM') AS m FROM incomes WHERE user_id=$1
+       UNION ALL SELECT TO_CHAR(date,'YYYY-MM') FROM transactions WHERE user_id=$1
+       UNION ALL SELECT TO_CHAR(date,'YYYY-MM') FROM savings_transactions WHERE user_id=$1
+       UNION ALL SELECT TO_CHAR(payment_date,'YYYY-MM') FROM physical_debt_payments WHERE user_id=$1
+       UNION ALL SELECT TO_CHAR(payment_date,'YYYY-MM') FROM legal_debt_payments WHERE user_id=$1
+     ) s WHERE m IS NOT NULL`,
+    [userId]);
+  return r.rows[0].m;
+}
+
+export async function carryoverTo(userId, startYm, endYmExclusive) {
+  // Sobra acumulada de startYm (inclusive) até endYmExclusive (exclusive). Base 0.
+  let ym = startYm;
+  let acc = 0;
+  let guard = 0;
+  while (ym < endYmExclusive && guard++ < 120) {
+    const f = await monthFlows(userId, ym);
+    acc = acc + f.usaveis - f.comprometido;
+    const [y, m] = ym.split('-').map(Number);
+    const d = new Date(y, m, 1);
+    ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+  return acc;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // getSummary — dashboard principal
 // ─────────────────────────────────────────────────────────────────────────────
@@ -240,6 +309,19 @@ export async function getSummary(userId, month) {
   );
 
   // ── Retorno final ──────────────────────────────────────────────────────────
+  const firstYm = (await earliestMonth(userId)) || monthParam;
+  const fromYm = firstYm < monthParam ? firstYm : monthParam;
+  const sobra_anterior = fromYm < monthParam
+    ? await carryoverTo(userId, fromYm, monthParam)
+    : 0;
+  const flows = await monthFlows(userId, monthParam);
+  const travR = await query(
+    `SELECT COALESCE(SUM(current_amount),0) AS t FROM savings_goals
+     WHERE user_id=$1 AND status='active'`, [userId]);
+  const receita_travada = Number(travR.rows[0].t);
+  const receitas_usaveis = flows.usaveis;
+  const receita_total = receitas_usaveis + receita_travada;
+  const sobra_mes = sobra_anterior + receitas_usaveis - flows.comprometido;
   return {
     month:              monthParam,
     // Gastos
@@ -261,6 +343,15 @@ export async function getSummary(userId, month) {
     cash_flow_projection,
     // Alertas
     alerts,
+    receitas_usaveis,
+    receita_travada,
+    receita_total,
+    sobra_anterior,
+    sobra_mes,
+    disponivel: sobra_mes,
+    comprometido: flows.comprometido,
+    dividas_pagas_mes: flows.dividas,
+    aportes_mes: flows.aportes,
   };
 }
 
