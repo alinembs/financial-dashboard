@@ -157,23 +157,24 @@ function Dashboard() {
   }, [overview, transactions, categories]);
 
   // Saídas do mês p/ o gráfico de barras (modelo do fluxo projetado).
-  const outflowsData = useMemo(
-    () =>
-      overview
-        ? [
-            {
-              month: ym,
-              assinaturas: Number(overview.subscriptions_total ?? 0),
-              gastos: Number(overview.total_spent ?? 0),
-              parcelamentos: Number(overview.parcelamentos_mes ?? 0),
-              dividas_fisicas: Number(overview.dividas_fisicas_mes ?? 0),
-              dividas_juridicas: Number(overview.dividas_juridicas_mes ?? 0),
-              aportes: Number(overview.aportes_mes ?? 0),
-            },
-          ]
-        : [],
-    [overview, ym],
-  );
+  // Gastos avulsos = total do mês menos assinaturas e parcelas (p/ não duplicar).
+  const outflowsData = useMemo(() => {
+    if (!overview) return [];
+    const subs = Number(overview.subscriptions_total ?? 0);
+    const parc = Number(overview.parcelamentos_mes ?? 0);
+    const avulsos = Math.max(0, Number(overview.total_spent ?? 0) - subs - parc);
+    return [
+      {
+        month: ym,
+        assinaturas: subs,
+        gastos: avulsos,
+        parcelamentos: parc,
+        dividas_fisicas: Number(overview.dividas_fisicas_mes ?? 0),
+        dividas_juridicas: Number(overview.dividas_juridicas_mes ?? 0),
+        aportes: Number(overview.aportes_mes ?? 0),
+      },
+    ];
+  }, [overview, ym]);
 
   // Build alert items
   const alertItems = useMemo(() => {

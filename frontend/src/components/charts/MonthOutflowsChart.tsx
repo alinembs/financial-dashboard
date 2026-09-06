@@ -64,7 +64,7 @@ export function MonthOutflowsChart({ data }: MonthOutflowsChartProps) {
           wrapperStyle={{ fontFamily: "Space Grotesk", fontSize: 11, fontWeight: 700 }}
         />
         <Bar dataKey="assinaturas" name="Assinaturas" fill="#60A5FA" maxBarSize={28} />
-        <Bar dataKey="gastos" name="Gastos" fill="#F5D800" maxBarSize={28} />
+        <Bar dataKey="gastos" name="Gastos avulsos" fill="#F5D800" maxBarSize={28} />
         <Bar dataKey="parcelamentos" name="Parcelamentos" fill="#A78BFA" maxBarSize={28} />
         <Bar dataKey="dividas_fisicas" name="Dívidas pessoas" fill="#FB923C" maxBarSize={28} />
         <Bar dataKey="dividas_juridicas" name="Dívidas instituição" fill="#FF3B3B" maxBarSize={28} />
