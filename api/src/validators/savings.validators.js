@@ -47,9 +47,10 @@ export const DepositSchema = z.object({
 });
 
 export const WithdrawSchema = z.object({
-  amount: z.number().positive(),
-  note:   z.string().optional(),
-  date:   dateString.optional(),
+  amount:    z.number().positive(),
+  note:      z.string().optional(),
+  date:      dateString.optional(),
+  to_usable: z.boolean().default(false),
 });
 
 export const DeleteGoalSchema = z.object({

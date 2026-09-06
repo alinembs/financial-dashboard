@@ -117,9 +117,9 @@ export async function deposit(userId, goalId, data) {
     if (goal.status !== 'active') throw new AppError('Goal is not active', 400);
 
     const { rows: tx } = await client.query(
-      `INSERT INTO savings_transactions (goal_id, user_id, type, amount, note, date, is_automatic)
-       VALUES ($1,$2,'deposit',$3,$4,$5,$6) RETURNING *`,
-      [goalId, userId, data.amount, data.note ?? null, data.date ?? today(), data.is_automatic ?? false]
+      `INSERT INTO savings_transactions (goal_id, user_id, type, amount, note, date, is_automatic, to_usable)
+       VALUES ($1,$2,'deposit',$3,$4,$5,$6,$7) RETURNING *`,
+      [goalId, userId, data.amount, data.note ?? null, data.date ?? today(), data.is_automatic ?? false, false]
     );
     const { rows: updated } = await client.query(
       `SELECT id, current_amount, status FROM savings_goals WHERE id = $1`, [goalId]
@@ -142,9 +142,9 @@ export async function withdraw(userId, goalId, data) {
       throw new AppError(`Insufficient balance. Available: ${goal.current_amount}`, 400);
 
     const { rows: tx } = await client.query(
-      `INSERT INTO savings_transactions (goal_id, user_id, type, amount, note, date)
-       VALUES ($1,$2,'withdrawal',$3,$4,$5) RETURNING *`,
-      [goalId, userId, data.amount, data.note ?? null, data.date ?? today()]
+      `INSERT INTO savings_transactions (goal_id, user_id, type, amount, note, date, to_usable)
+       VALUES ($1,$2,'withdrawal',$3,$4,$5,$6) RETURNING *`,
+      [goalId, userId, data.amount, data.note ?? null, data.date ?? today(), data.to_usable ?? false]
     );
     const { rows: updated } = await client.query(
       `SELECT id, current_amount, status FROM savings_goals WHERE id = $1`, [goalId]
