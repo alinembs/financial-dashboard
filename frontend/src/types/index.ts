@@ -111,6 +111,8 @@ export interface SavingsTransaction {
   note?: string;
   date: string;
   is_automatic: boolean;
+  /** Vira receita usável do mês no resgate (POST /savings/:id/withdraw to_usable). */
+  to_usable?: boolean;
   created_at: string;
 }
 
@@ -308,6 +310,16 @@ export interface DashboardOverview {
   total_physical_debt: number;
   total_legal_debt: number;
   net_worth: number;
+  // Saldo remanescente (carryover)
+  receitas_usaveis: number;
+  receita_travada: number;
+  receita_total: number;
+  sobra_anterior: number;
+  sobra_mes: number;
+  disponivel: number;
+  comprometido: number;
+  dividas_pagas_mes: number;
+  aportes_mes: number;
   cash_flow_projection: CashFlowMonth[];
   alerts: DashboardAlerts;
 }

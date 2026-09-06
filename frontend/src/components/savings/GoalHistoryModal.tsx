@@ -143,6 +143,11 @@ export function GoalHistoryModal({ goal, onClose }: GoalHistoryModalProps) {
                       {tx.type === "deposit" ? "Depósito" : "Resgate"}
                     </span>
                     <span className="font-mono text-xs text-text-muted">{fmtDate(tx.date)}</span>
+                    {tx.type === "withdrawal" && tx.to_usable && (
+                      <span className="font-display font-bold uppercase text-[10px] px-1.5 py-0.5 border border-[#F5D800] text-text-primary ml-2">
+                        usável
+                      </span>
+                    )}
                     {tx.note && (
                       <p className="font-mono text-xs text-text-muted mt-0.5">{tx.note}</p>
                     )}
@@ -153,7 +158,7 @@ export function GoalHistoryModal({ goal, onClose }: GoalHistoryModalProps) {
                     }`}
                   >
                     {tx.type === "deposit" ? "+" : "-"}
-                    {fmtBRL(tx.amount)}
+                    {fmtBRL(Number(tx.amount))}
                   </span>
                 </div>
               ))}
