@@ -2,3 +2,15 @@ CLAUDE.md
 coding.sh
 FIRECLAWL.md
 open_claude.sh
+
+# ── secrets / env ──
+.env
+.env.*.local
+
+# ── deps / build ──
+node_modules/
+dist/
+
+# ── logs / OS ──
+*.log
+.DS_Store
