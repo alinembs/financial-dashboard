@@ -45,7 +45,6 @@ Base URL: `http://localhost:3101/api/v1`
 `receita_total`, `sobra_anterior`, `sobra_mes`, `disponivel`, `comprometido`,
 `aportes_mes`, `dividas_pagas_mes`. `POST /savings/:id/withdraw` aceita
 `to_usable` (default false) — resgate confirmado como receita do mês.
-```
 
 ## Fluxo de autenticação
 
