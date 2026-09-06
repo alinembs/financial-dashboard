@@ -1,13 +1,17 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { fmtBRL, fmtDate } from "@/lib/format";
 import { TabSwitcher } from "@/components/ui/TabSwitcher";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import {
+  CarryoverConfirmModal,
+  needsCarryoverConfirm,
+} from "@/components/ui/CarryoverConfirmModal";
 import { Header, PageShell } from "@/components/Header";
 
-import type { PhysicalDebtor, LegalDebt, LegalDebtType } from "@/types";
+import type { PhysicalDebtor, LegalDebt, LegalDebtType, DashboardOverview } from "@/types";
 import { Sidebar } from "@/components/Sidebar";
 
 export const Route = createFileRoute("/_authenticated/debts")({
@@ -19,10 +23,12 @@ export const Route = createFileRoute("/_authenticated/debts")({
 
 function PhysicalDebtorCard({ debtor }: { debtor: PhysicalDebtor }) {
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const [payOpen, setPayOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [payDate, setPayDate] = useState(new Date().toISOString().slice(0, 10));
+  const [carryOpen, setCarryOpen] = useState(false);
 
   const daysUntilDue = debtor.due_date
     ? Math.ceil((new Date(debtor.due_date).getTime() - Date.now()) / 86400000)
@@ -49,6 +55,33 @@ function PhysicalDebtorCard({ debtor }: { debtor: PhysicalDebtor }) {
   const previewBalance = amount
     ? Math.max(0, debtor.current_balance - parseFloat(amount))
     : null;
+
+  // Overview do mês do pagamento (receitas_usaveis/sobra_anterior p/ carryover).
+  const physYm = payDate.slice(0, 7);
+  const { data: physOverview } = useQuery({
+    queryKey: ["dashboard-summary", physYm],
+    queryFn: async () =>
+      (await api.get<DashboardOverview>("/dashboard/summary", { params: { month: physYm } })).data,
+    enabled: payOpen,
+    staleTime: 60_000,
+  });
+  const physUsaveis = physOverview?.receitas_usaveis ?? 0;
+  const physSobraAnterior = physOverview?.sobra_anterior ?? 0;
+  const [physY, physM] = physYm.split("-").map(Number);
+  const physMonthLabel = new Date(physY, physM - 1, 1)
+    .toLocaleString("pt-BR", { month: "long", year: "numeric" })
+    .replace(" de ", "/");
+  const physPrevLabel = new Date(physY, physM - 2, 1)
+    .toLocaleString("pt-BR", { month: "long", year: "numeric" })
+    .replace(" de ", "/");
+
+  const tryPhysPay = () => {
+    if (needsCarryoverConfirm(physUsaveis, Number(amount))) {
+      setCarryOpen(true);
+      return;
+    }
+    payMut.mutate();
+  };
 
   return (
     <>
@@ -181,7 +214,7 @@ function PhysicalDebtorCard({ debtor }: { debtor: PhysicalDebtor }) {
                   parseFloat(amount) > debtor.current_balance ||
                   payMut.isPending
                 }
-                onClick={() => payMut.mutate()}
+                onClick={tryPhysPay}
               >
                 {payMut.isPending ? "..." : "Confirmar"}
               </button>
@@ -189,6 +222,25 @@ function PhysicalDebtorCard({ debtor }: { debtor: PhysicalDebtor }) {
           </div>
         </div>
       )}
+      <CarryoverConfirmModal
+        open={carryOpen}
+        monthLabel={physMonthLabel}
+        prevLabel={physPrevLabel}
+        sobraAnterior={physSobraAnterior}
+        onUseCarryover={() => {
+          setCarryOpen(false);
+          payMut.mutate();
+        }}
+        onNewIncome={() => {
+          setCarryOpen(false);
+          navigate({ to: "/income" });
+        }}
+        onSaveAnyway={() => {
+          setCarryOpen(false);
+          payMut.mutate();
+        }}
+        onClose={() => setCarryOpen(false)}
+      />
     </>
   );
 }
@@ -197,10 +249,12 @@ function PhysicalDebtorCard({ debtor }: { debtor: PhysicalDebtor }) {
 
 function LegalDebtCard({ debt }: { debt: LegalDebt }) {
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const [payOpen, setPayOpen] = useState(false);
   const [amountPaid, setAmountPaid] = useState(String(debt.installment_amount));
   const [payDate, setPayDate] = useState(new Date().toISOString().slice(0, 10));
   const [note, setNote] = useState("");
+  const [carryOpen, setCarryOpen] = useState(false);
 
   const daysUntilDue = Math.ceil(
     (new Date(debt.next_due_date).getTime() - Date.now()) / 86400000,
@@ -224,6 +278,33 @@ function LegalDebtCard({ debt }: { debt: LegalDebt }) {
       setPayOpen(false);
     },
   });
+
+  // Overview do mês do pagamento (receitas_usaveis/sobra_anterior p/ carryover).
+  const legalYm = payDate.slice(0, 7);
+  const { data: legalOverview } = useQuery({
+    queryKey: ["dashboard-summary", legalYm],
+    queryFn: async () =>
+      (await api.get<DashboardOverview>("/dashboard/summary", { params: { month: legalYm } })).data,
+    enabled: payOpen,
+    staleTime: 60_000,
+  });
+  const legalUsaveis = legalOverview?.receitas_usaveis ?? 0;
+  const legalSobraAnterior = legalOverview?.sobra_anterior ?? 0;
+  const [legalY, legalM] = legalYm.split("-").map(Number);
+  const legalMonthLabel = new Date(legalY, legalM - 1, 1)
+    .toLocaleString("pt-BR", { month: "long", year: "numeric" })
+    .replace(" de ", "/");
+  const legalPrevLabel = new Date(legalY, legalM - 2, 1)
+    .toLocaleString("pt-BR", { month: "long", year: "numeric" })
+    .replace(" de ", "/");
+
+  const tryLegalPay = () => {
+    if (needsCarryoverConfirm(legalUsaveis, Number(amountPaid))) {
+      setCarryOpen(true);
+      return;
+    }
+    payMut.mutate();
+  };
 
   return (
     <>
@@ -361,7 +442,7 @@ function LegalDebtCard({ debt }: { debt: LegalDebt }) {
               <button
                 className="brut-btn-primary flex-1"
                 disabled={!amountPaid || parseFloat(amountPaid) <= 0 || payMut.isPending}
-                onClick={() => payMut.mutate()}
+                onClick={tryLegalPay}
               >
                 {payMut.isPending ? "..." : "Confirmar"}
               </button>
@@ -369,6 +450,25 @@ function LegalDebtCard({ debt }: { debt: LegalDebt }) {
           </div>
         </div>
       )}
+      <CarryoverConfirmModal
+        open={carryOpen}
+        monthLabel={legalMonthLabel}
+        prevLabel={legalPrevLabel}
+        sobraAnterior={legalSobraAnterior}
+        onUseCarryover={() => {
+          setCarryOpen(false);
+          payMut.mutate();
+        }}
+        onNewIncome={() => {
+          setCarryOpen(false);
+          navigate({ to: "/income" });
+        }}
+        onSaveAnyway={() => {
+          setCarryOpen(false);
+          payMut.mutate();
+        }}
+        onClose={() => setCarryOpen(false)}
+      />
     </>
   );
 }

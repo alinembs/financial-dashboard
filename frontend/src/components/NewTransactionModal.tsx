@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { api } from "@/lib/api";
-import type { Category, PaymentMethod, TransactionType } from "@/types";
+import type { Category, DashboardOverview, PaymentMethod, TransactionType } from "@/types";
+import {
+  CarryoverConfirmModal,
+  needsCarryoverConfirm,
+} from "@/components/ui/CarryoverConfirmModal";
 
 interface Props {
   open: boolean;
@@ -24,6 +29,8 @@ export function NewTransactionModal({ open, onClose }: Props) {
   const [paymentMethodId, setPaymentMethodId] = useState("");
   const [installments, setInstallments] = useState("2");
   const [error, setError] = useState<string | null>(null);
+  const [carryOpen, setCarryOpen] = useState(false);
+  const navigate = useNavigate();
 
   const { data: categories } = useQuery({
     queryKey: ["categories"],
@@ -35,6 +42,34 @@ export function NewTransactionModal({ open, onClose }: Props) {
     queryFn: async () => (await api.get<PaymentMethod[]>("/payment-methods")).data,
     enabled: open,
   });
+
+  // Overview do mês do lançamento (receitas_usaveis/sobra_anterior p/ carryover).
+  const ym = date.slice(0, 7);
+  const { data: overview } = useQuery({
+    queryKey: ["dashboard-summary", ym],
+    queryFn: async () =>
+      (await api.get<DashboardOverview>("/dashboard/summary", { params: { month: ym } })).data,
+    enabled: open,
+    staleTime: 60_000,
+  });
+  const usaveisMes = overview?.receitas_usaveis ?? 0;
+  const sobraAnterior = overview?.sobra_anterior ?? 0;
+  const [yNum, mNum] = ym.split("-").map(Number);
+  const monthLabel = new Date(yNum, mNum - 1, 1)
+    .toLocaleString("pt-BR", { month: "long", year: "numeric" })
+    .replace(" de ", "/");
+  const prevLabel = new Date(yNum, mNum - 2, 1)
+    .toLocaleString("pt-BR", { month: "long", year: "numeric" })
+    .replace(" de ", "/");
+
+  const trySubmit = () => {
+    setError(null);
+    if (needsCarryoverConfirm(usaveisMes, Number(amount))) {
+      setCarryOpen(true);
+      return;
+    }
+    mutation.mutate();
+  };
 
   useEffect(() => {
     if (!open) {
@@ -103,8 +138,7 @@ export function NewTransactionModal({ open, onClose }: Props) {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            setError(null);
-            mutation.mutate();
+            trySubmit();
           }}
           className="mt-6 space-y-4"
         >
@@ -174,6 +208,26 @@ export function NewTransactionModal({ open, onClose }: Props) {
           </div>
         </form>
       </div>
+      <CarryoverConfirmModal
+        open={carryOpen}
+        monthLabel={monthLabel}
+        prevLabel={prevLabel}
+        sobraAnterior={sobraAnterior}
+        onUseCarryover={() => {
+          setCarryOpen(false);
+          mutation.mutate();
+        }}
+        onNewIncome={() => {
+          setCarryOpen(false);
+          onClose();
+          navigate({ to: "/income" });
+        }}
+        onSaveAnyway={() => {
+          setCarryOpen(false);
+          mutation.mutate();
+        }}
+        onClose={() => setCarryOpen(false)}
+      />
     </div>
   );
 }

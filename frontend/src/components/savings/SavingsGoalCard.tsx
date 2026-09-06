@@ -1,9 +1,14 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { api } from "@/lib/api";
 import { fmtBRL, fmtDate } from "@/lib/format";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import type { SavingsGoal } from "@/types";
+import {
+  CarryoverConfirmModal,
+  needsCarryoverConfirm,
+} from "@/components/ui/CarryoverConfirmModal";
+import type { DashboardOverview, SavingsGoal } from "@/types";
 
 interface SavingsGoalCardProps {
   goal: SavingsGoal;
@@ -17,7 +22,36 @@ export function SavingsGoalCard({ goal, onOpenHistory }: SavingsGoalCardProps) {
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [toUsable, setToUsable] = useState(true);
+  const [carryOpen, setCarryOpen] = useState(false);
+  const navigate = useNavigate();
   const monthName = new Date().toLocaleString("pt-BR", { month: "long" });
+
+  // Overview do mês do aporte (receitas_usaveis/sobra_anterior p/ carryover).
+  const ym = new Date().toISOString().slice(0, 7);
+  const { data: overview } = useQuery({
+    queryKey: ["dashboard-summary", ym],
+    queryFn: async () =>
+      (await api.get<DashboardOverview>("/dashboard/summary", { params: { month: ym } })).data,
+    enabled: depositOpen,
+    staleTime: 60_000,
+  });
+  const usaveisMes = overview?.receitas_usaveis ?? 0;
+  const sobraAnterior = overview?.sobra_anterior ?? 0;
+  const [yNum, mNum] = ym.split("-").map(Number);
+  const monthLabel = new Date(yNum, mNum - 1, 1)
+    .toLocaleString("pt-BR", { month: "long", year: "numeric" })
+    .replace(" de ", "/");
+  const prevLabel = new Date(yNum, mNum - 2, 1)
+    .toLocaleString("pt-BR", { month: "long", year: "numeric" })
+    .replace(" de ", "/");
+
+  const tryDeposit = () => {
+    if (needsCarryoverConfirm(usaveisMes, Number(amount))) {
+      setCarryOpen(true);
+      return;
+    }
+    depositMut.mutate();
+  };
 
   const depositMut = useMutation({
     mutationFn: () =>
@@ -183,7 +217,7 @@ export function SavingsGoalCard({ goal, onOpenHistory }: SavingsGoalCardProps) {
               <button
                 className="brut-btn-primary flex-1"
                 disabled={!amount || parseFloat(amount) <= 0 || depositMut.isPending}
-                onClick={() => depositMut.mutate()}
+                onClick={tryDeposit}
               >
                 {depositMut.isPending ? "..." : "Confirmar"}
               </button>
@@ -287,6 +321,25 @@ export function SavingsGoalCard({ goal, onOpenHistory }: SavingsGoalCardProps) {
           </div>
         </div>
       )}
+      <CarryoverConfirmModal
+        open={carryOpen}
+        monthLabel={monthLabel}
+        prevLabel={prevLabel}
+        sobraAnterior={sobraAnterior}
+        onUseCarryover={() => {
+          setCarryOpen(false);
+          depositMut.mutate();
+        }}
+        onNewIncome={() => {
+          setCarryOpen(false);
+          navigate({ to: "/income" });
+        }}
+        onSaveAnyway={() => {
+          setCarryOpen(false);
+          depositMut.mutate();
+        }}
+        onClose={() => setCarryOpen(false)}
+      />
     </>
   );
 }
