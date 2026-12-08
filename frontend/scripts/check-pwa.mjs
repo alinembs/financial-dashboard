@@ -17,7 +17,6 @@ const REQUIRED_FILES = [
   "index.html",
   "sw.js",
   "manifest.webmanifest",
-  "_redirects",
   "_headers",
   "icons/icon-192.png",
   "icons/icon-512.png",
@@ -68,6 +67,12 @@ if (failures.length === 0) {
   // 5) registro do service worker acessível a partir da shell
   if (!citesServiceWorkerFrom(html)) {
     failures.push('index.html não carrega nenhum bundle que registre "/sw.js"');
+  }
+
+  // 6) SPA fallback configurado no wrangler.jsonc
+  const wranglerPath = path.join(frontendDir, "wrangler.jsonc");
+  if (!existsSync(wranglerPath) || !readFileSync(wranglerPath, "utf8").includes("single-page-application")) {
+    failures.push('wrangler.jsonc sem not_found_handling: "single-page-application"');
   }
 }
 
