@@ -7,11 +7,13 @@ const SESSION_PLAYED_KEY = "lupa_splash_played";
 type Phase = "searching" | "welcome" | "opening" | "done";
 
 /**
- * Abertura coreografada (transform + opacity apenas, 100% GPU/CSS):
- * 1. Lupa B2 varre os valores "R$" procurando o dinheiro (~780ms).
- * 2. Trava no centro e o "L" fino encaixa revelando a logo completa B2 (~320ms).
- * 3. Na 1ª vez: exibe o botão "Começar" (e atalho para restaurar backup).
- *    Nas próximas aberturas: abre a cortina automaticamente após ~1.15s.
+ * Abertura coreografada em ampulheta (transform + opacity apenas, 100% GPU/CSS):
+ * 1. Lupa B2 varre os 4 cantos em movimento de ampulheta (sup-esq → sup-dir →
+ *    inf-esq → inf-dir → centro), revelando e apagando os "R$" em cada canto.
+ * 2. Trava no centro sobre o "R$" principal e o "L" fino encaixa formando a
+ *    logo completa B2 + wordmark (~1.85s total).
+ * 3. Na 1ª vez: exibe o botão "Começar" (e atalho de backup).
+ *    Nas próximas aberturas: abre a cortina automaticamente.
  * Toque em qualquer lugar ou Esc durante a animação pula direto para o app.
  */
 export function LaunchSplash() {
@@ -41,7 +43,7 @@ export function LaunchSplash() {
           sessionStorage.setItem(SESSION_PLAYED_KEY, "1");
           setPhase("opening");
         }
-      }, 1180);
+      }, 1900);
       return () => window.clearTimeout(t);
     }
 
@@ -109,25 +111,30 @@ export function LaunchSplash() {
           isOpening ? "splash-stage-exit" : ""
         }`}
       >
-        {/* Cena: moedas R$ + Lupa B2 procurando e travando no centro */}
-        <div className="relative flex h-40 w-64 items-center justify-center">
-          {/* Três alvos "R$" na linha horizontal */}
-          <div
-            className="splash-coins pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 flex items-center justify-between px-4"
-            aria-hidden="true"
-          >
-            <span className="splash-coin-left money flex h-10 w-10 items-center justify-center border-2 border-border-brut bg-bg-card text-xs font-bold text-text-muted">
-              R$
-            </span>
-            <span className="splash-coin-center money flex h-12 w-12 items-center justify-center border-2 border-border-brut bg-accent-yellow text-sm font-bold text-accent-yellow-fg">
-              R$
-            </span>
-            <span className="splash-coin-right money flex h-10 w-10 items-center justify-center border-2 border-border-brut bg-bg-card text-xs font-bold text-text-muted">
-              R$
-            </span>
-          </div>
+        {/* Arena ampla para o movimento de ampulheta nos 4 cantos + centro */}
+        <div className="relative flex h-56 w-80 sm:w-96 items-center justify-center">
+          {/* 4 alvos R$ nos cantos + 1 central, aparecendo e sumindo conforme a lupa passa */}
+          {!showWelcome && (
+            <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+              <span className="splash-coin-tl money absolute top-3 left-5 flex h-10 w-12 items-center justify-center border-2 border-border-brut bg-bg-card text-xs font-bold text-text-primary">
+                R$
+              </span>
+              <span className="splash-coin-tr money absolute top-3 right-5 flex h-10 w-12 items-center justify-center border-2 border-border-brut bg-bg-card text-xs font-bold text-text-primary">
+                R$
+              </span>
+              <span className="splash-coin-bl money absolute bottom-3 left-5 flex h-10 w-12 items-center justify-center border-2 border-border-brut bg-bg-card text-xs font-bold text-text-primary">
+                R$
+              </span>
+              <span className="splash-coin-br money absolute bottom-3 right-5 flex h-10 w-12 items-center justify-center border-2 border-border-brut bg-bg-card text-xs font-bold text-text-primary">
+                R$
+              </span>
+              <span className="splash-coin-center money absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-12 w-14 items-center justify-center border-2 border-border-brut bg-accent-yellow text-sm font-bold text-accent-yellow-fg">
+                R$
+              </span>
+            </div>
+          )}
 
-          {/* Logo B2: a lupa varre e o L fino encaixa ao travar no centro */}
+          {/* Logo B2: a lupa faz o percurso de ampulheta e o L fino encaixa no centro */}
           <svg
             width="108"
             height="108"
@@ -135,14 +142,12 @@ export function LaunchSplash() {
             className="relative z-10 overflow-visible"
             aria-hidden="true"
           >
-            {/* L fino recortado — entra no impacto quando a lupa trava */}
             <path
               d="M24 36 H40 V184 H144 V200 H24 Z"
               className={`fill-accent-yellow [[data-theme=light]_&]:fill-text-primary ${
                 showWelcome ? "opacity-100" : "splash-l-lock"
               }`}
             />
-            {/* Corpo da lupa brutalista — varre procurando o dinheiro */}
             <path
               fillRule="evenodd"
               d="M52 36 H184 V136 L232 184 L196 220 L148 172 H52 Z M118 68 A36 36 0 1 0 118.01 68 Z"
@@ -152,9 +157,7 @@ export function LaunchSplash() {
         </div>
 
         {/* Wordmark */}
-        <div
-          className={`mt-2 ${showWelcome ? "opacity-100" : "splash-wordmark-in"}`}
-        >
+        <div className={`mt-1 ${showWelcome ? "opacity-100" : "splash-wordmark-in"}`}>
           <div className="font-display text-2xl font-bold uppercase tracking-tight flex items-baseline justify-center gap-1.5">
             <span className="text-text-primary">Lupa</span>
             <span className="bg-accent-yellow text-accent-yellow-fg px-2 py-0.5 text-lg">
@@ -187,7 +190,7 @@ export function LaunchSplash() {
         )}
 
         {!showWelcome && !isFirstTime && (
-          <span className="mt-6 text-[10px] uppercase tracking-widest text-text-muted opacity-60">
+          <span className="mt-5 text-[10px] uppercase tracking-widest text-text-muted opacity-60">
             Toque para pular
           </span>
         )}
