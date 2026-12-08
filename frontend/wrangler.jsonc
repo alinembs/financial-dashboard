@@ -1,0 +1,8 @@
+{
+  "name": "financial-dashboard",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "./dist/client",
+    "not_found_handling": "single-page-application"
+  }
+}
