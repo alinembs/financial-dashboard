@@ -48,6 +48,7 @@ function transaction(categoryId: string | null): Transaction {
     is_paid: false,
     invoice_id: null,
     subscription_group_id: null,
+    subscription_end_month: null,
     created_at: "2026-01-10T00:00:00.000Z",
   };
 }

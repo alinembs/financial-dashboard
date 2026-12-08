@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { clearToken } from "@/lib/api";
 import { formatMonth } from "@/lib/format";
 import { Sidebar } from "@/components/Sidebar";
 
@@ -14,10 +13,6 @@ export function Header({ month, onPrevMonth, onNextMonth }: HeaderProps) {
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  function logout() {
-    clearToken();
-    navigate({ to: "/login" });
-  }
   function setting() {
     navigate({ to: "/settings" });
   }
@@ -55,13 +50,8 @@ export function Header({ month, onPrevMonth, onNextMonth }: HeaderProps) {
           )}
 
           <div className="flex items-center gap-2">
-
             <button onClick={setting} className="brut-btn-secondary text-xs">
               Configuração
-            </button>
-
-            <button onClick={logout} className="brut-btn-destructive text-xs">
-              Sair
             </button>
           </div>
 

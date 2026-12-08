@@ -1,0 +1,70 @@
+import "fake-indexeddb/auto";
+import { afterEach, describe, expect, it } from "vitest";
+import { FinanceDB } from "@/data/db";
+import { createLocalApi } from "./localAdapter";
+
+const dbs: FinanceDB[] = [];
+function newApi() {
+  const db = new FinanceDB(`test-adapter-${crypto.randomUUID()}`);
+  dbs.push(db);
+  return { db, api: createLocalApi(db) };
+}
+
+afterEach(async () => {
+  while (dbs.length) {
+    const db = dbs.pop()!;
+    db.close();
+    await db.delete();
+  }
+});
+
+describe("localAdapter", () => {
+  it("semeia padrões no primeiro uso e roteia cartões, transações, faturas e dashboard", async () => {
+    const { api } = newApi();
+
+    const cats = await api.get<Array<{ id: string; name: string }>>("/categories");
+    expect(cats.data.length).toBeGreaterThan(0);
+
+    const card = await api.post<{ id: string; closing_day: number; due_day: number }>(
+      "/payment-methods",
+      { name: "Inter", type: "credit_card", closing_day: 25, due_day: 5, credit_limit: 5000 },
+    );
+    expect(card.data.closing_day).toBe(25);
+
+    await api.post("/transactions", {
+      type: "single",
+      description: "Compra",
+      amount: 120,
+      date: "2026-03-20",
+      payment_method_id: card.data.id,
+      category_id: cats.data[0].id,
+    });
+
+    const invoices = await api.get<Array<{ id: string; ref_month: string; total: number; is_paid: boolean }>>(
+      "/invoices",
+      { params: { payment_method_id: card.data.id } },
+    );
+    expect(invoices.data).toHaveLength(1);
+    expect(invoices.data[0]).toMatchObject({ ref_month: "2026-04", total: 120, is_paid: false });
+
+    const paid = await api.post<{ is_paid: boolean }>(`/invoices/${invoices.data[0].id}/pay`);
+    expect(paid.data.is_paid).toBe(true);
+
+    const summaryApr = await api.get<{ total_spent: number }>("/dashboard/summary", {
+      params: { month: "2026-04" },
+    });
+    expect(summaryApr.data.total_spent).toBe(120);
+
+    const summaryMar = await api.get<{ total_spent: number }>("/dashboard/summary", {
+      params: { month: "2026-03" },
+    });
+    expect(summaryMar.data.total_spent).toBe(0);
+  });
+
+  it("traduz RepoError para erro compatível com Axios (err.response.status)", async () => {
+    const { api } = newApi();
+    await expect(api.get("/invoices/nao-existe")).rejects.toMatchObject({
+      response: { status: 404 },
+    });
+  });
+});

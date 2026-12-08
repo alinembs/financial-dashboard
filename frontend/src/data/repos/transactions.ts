@@ -227,7 +227,14 @@ export async function listTransactions(
 ): Promise<TransactionRow[]> {
   let rows = await db.transactions.toArray();
 
-  if (filters.month) rows = rows.filter((t) => t.date.slice(0, 7) === filters.month);
+  if (filters.month) {
+    const invoices = await db.invoices.toArray();
+    const invMonthById = new Map(invoices.map((inv) => [inv.id, inv.ref_month]));
+    rows = rows.filter((t) => {
+      const m = t.invoice_id ? (invMonthById.get(t.invoice_id) ?? t.date.slice(0, 7)) : t.date.slice(0, 7);
+      return m === filters.month;
+    });
+  }
   if (filters.type) rows = rows.filter((t) => t.type === filters.type);
   if (filters.category_id) rows = rows.filter((t) => t.category_id === filters.category_id);
   if (filters.payment_method_id) {
