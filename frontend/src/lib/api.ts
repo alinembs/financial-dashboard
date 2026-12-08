@@ -19,7 +19,7 @@ declare global {
 /** Base URL com override de runtime: window.__API_URL__ > VITE_API_URL > fallback. */
 export function getApiUrl(): string {
   if (typeof window !== "undefined" && window.__API_URL__) return window.__API_URL__;
-  return import.meta.env.VITE_API_URL ?? "http://192.168.59.150:3101/api/v1";
+  return import.meta.env.VITE_API_URL ?? "http://100.77.140.25:3101/api/v1";
 }
 
 // ── Token storage ────────────────────────────────────────────────────────────
@@ -118,10 +118,8 @@ export function tryRefreshTokens(): Promise<boolean> {
 
 function redirectToLogin(): void {
   if (typeof window === "undefined") return;
-  if (
-    !window.location.pathname.startsWith("/login") &&
-    !window.location.pathname.startsWith("/register")
-  ) {
+  // /register redireciona para /login no router — sem exceção aqui.
+  if (!window.location.pathname.startsWith("/login")) {
     window.location.href = "/login";
   }
 }

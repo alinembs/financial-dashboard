@@ -45,6 +45,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET ausente no .env — gere com 'openssl rand -hex 64'}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET ausente no .env — gere com 'openssl rand -hex 64'}
       CORS_ORIGIN: ${CORS_ORIGIN:?CORS_ORIGIN ausente no .env}
+      # Registro público desabilitado por padrão (false). true = reativa POST /auth/register.
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-false}
     ports:
       - "3101:3001"
     depends_on:

@@ -25,7 +25,15 @@ import { CreateSchema as IncCreate, UpdateSchema as IncUpdate, MarkReceivedSchem
 const router = Router();
 
 // ── Auth (público) ───────────────────────────────────────────
-router.post('/auth/register', validate(registerSchema),  authCtrl.register);
+// Registro público DESABILITADO por padrão (ALLOW_REGISTRATION=true reativa).
+// Quando desabilitado, responde 404 idêntico a rota inexistente para não
+// revelar que o endpoint existe (oculta a superfície de ataque).
+const registrationEnabled = process.env.ALLOW_REGISTRATION === 'true';
+if (registrationEnabled) {
+  router.post('/auth/register', validate(registerSchema), authCtrl.register);
+} else {
+  router.post('/auth/register', (_req, res) => res.status(404).json({ error: 'Route not found' }));
+}
 router.post('/auth/login',    validate(loginSchema),     authCtrl.login);
 router.post('/auth/refresh',  validate(refreshSchema),   authCtrl.refresh);
 router.post('/auth/logout',   validate(refreshSchema),   authCtrl.logout);

@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { api, setToken, setTokens } from "@/lib/api";
 import type { AuthResponse } from "@/types";
@@ -188,10 +188,9 @@ function LoginPage() {
           </form>
         </div>
 
-        <p className="font-mono text-sm" style={{ color: "#777" }}>
-          Não tem conta?{" "}
-          <Link to="/register" className="underline underline-offset-4 font-bold" style={{ color: "#F5D800" }}>Criar agora</Link>
-        </p>
+        {/* Registro público desabilitado (ALLOW_REGISTRATION=false no backend).
+            Link "Criar conta" removido de propósito — não reativar sem
+            reativar o backend junto. */}
       </div>
     </div>
   );

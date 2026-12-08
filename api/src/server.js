@@ -5,7 +5,7 @@ import helmet from 'helmet';
 import { pool } from './db/pool.js';
 import router from './routes/index.js';
 import { errorHandler } from './middlewares/errorHandler.js';
-import { authLimiter, globalLimiter } from './middlewares/rateLimit.js';
+import { authLimiter, globalLimiter, loginLimiter } from './middlewares/rateLimit.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -43,8 +43,12 @@ app.use(cors({
 app.use(express.json({ limit: '100kb' }));
 
 // Rate-limit global leve + estrito em auth (antes das rotas)
+// Camadas: global (300/15min) → auth (20/15min em /auth/*) → login (10/15min).
+// Login legítimo usa 1-3 tentativas; ataque automatizado bate no teto de 10.
 app.use(globalLimiter);
 app.use('/api/v1/auth/', authLimiter);
+app.use('/api/v1/auth/login', loginLimiter);
+app.use('/api/v1/auth/register', loginLimiter);
 
 // Health check
 app.get('/health', async (_req, res) => {
