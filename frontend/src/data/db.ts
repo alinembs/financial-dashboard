@@ -50,20 +50,24 @@ export class FinanceDB extends Dexie {
     super(name);
 
     this.version(1).stores({
-      categories: "id, name, is_default",
-      payment_methods: "id, name, type, is_default",
+      // Nota: IndexedDB não indexa booleanos (is_paid, is_default, is_received,
+      // is_automatic, is_recurring, to_usable...). Filtros booleanos devem usar
+      // `.filter(...)` sobre a coleção, nunca um índice.
+      categories: "id, name",
+      payment_methods: "id, name, type",
       transactions:
         "id, date, type, category_id, payment_method_id, invoice_id, installment_group_id, " +
-        "subscription_group_id, is_paid, [payment_method_id+date]",
-      invoices: "id, payment_method_id, ref_month, is_paid, &[payment_method_id+ref_month]",
+        "subscription_group_id, [payment_method_id+date]",
+      invoices: "id, payment_method_id, ref_month, &[payment_method_id+ref_month]",
       savings_goals: "id, status, target_date, created_at",
-      savings_transactions: "id, goal_id, type, date, created_at",
+      savings_transactions: "id, goal_id, type, date, created_at, [goal_id+date]",
       physical_debtors: "id, status, due_date, created_at",
       physical_debt_payments: "id, debtor_id, payment_date, created_at",
       legal_debtors: "id, status, next_due_date, created_at",
       legal_debt_payments: "id, legal_debtor_id, payment_date, created_at",
-      income_categories: "id, name, is_default",
-      incomes: "id, category_id, type, received_date, recurrence_group_id, created_at",
+      income_categories: "id, name",
+      incomes:
+        "id, category_id, type, received_date, expected_date, recurrence_group_id, created_at",
     });
   }
 }

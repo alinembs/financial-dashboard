@@ -66,8 +66,10 @@ export interface Invoice {
   payment_method_id: string;
   /** "YYYY-MM" */
   ref_month: string;
-  closing_date: string | null;
-  due_date: string | null;
+  /** "YYYY-MM-DD" — sempre presente na criação da fatura. */
+  closing_date: string;
+  /** "YYYY-MM-DD" — sempre presente na criação da fatura. */
+  due_date: string;
   is_paid: boolean;
   paid_at: string | null;
   created_at: string;

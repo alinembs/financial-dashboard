@@ -243,6 +243,21 @@ describe("exportBackup / importBackup", () => {
 
     expect(second.data).toEqual(first.data);
   });
+
+  it("ida e volta export → import (mesmo db) → export é idêntica", async () => {
+    const db = newDb();
+    await seedAll(db, fixture().data);
+
+    const first = await exportBackup(db);
+    await importBackup(db, JSON.parse(JSON.stringify(first)));
+    const second = await exportBackup(db);
+    await importBackup(db, JSON.parse(JSON.stringify(second)));
+    const third = await exportBackup(db);
+
+    expect(second.data).toEqual(first.data);
+    expect(third.data).toEqual(first.data);
+    expect(Object.keys(third.data).sort()).toEqual(Object.keys(first.data).sort());
+  });
 });
 
 describe("importBackup — validação", () => {
@@ -274,5 +289,118 @@ describe("importBackup — validação", () => {
     const after = await exportBackup(db);
     expect(after.data).toEqual(before.data);
     expect(await db.transactions.count()).toBe(previous.transactions.length);
+  });
+
+  it("rejeita campo obrigatório ausente", async () => {
+    const db = newDb();
+    const invalid = fixture();
+    delete (invalid.data.categories[0] as unknown as Record<string, unknown>).is_default;
+
+    await expect(importBackup(db, invalid)).rejects.toThrow(/is_default/);
+    expect(await db.categories.count()).toBe(0);
+  });
+
+  it("rejeita campo desconhecido", async () => {
+    const db = newDb();
+    const invalid = fixture();
+    (invalid.data.categories[0] as unknown as Record<string, unknown>).extra = "x";
+
+    await expect(importBackup(db, invalid)).rejects.toThrow(/Unrecognized|unrecognized/i);
+    expect(await db.categories.count()).toBe(0);
+  });
+
+  it("rejeita cartão de crédito sem closing_day/due_day", async () => {
+    const db = newDb();
+
+    const noClosing = fixture();
+    noClosing.data.payment_methods[0].closing_day = null;
+    await expect(importBackup(db, noClosing)).rejects.toThrow(/closing_day/);
+
+    const noDue = fixture();
+    noDue.data.payment_methods[0].due_day = null;
+    await expect(importBackup(db, noDue)).rejects.toThrow(/due_day/);
+
+    // fora do cartão de crédito, null é permitido
+    const pix = fixture();
+    pix.data.payment_methods[0].type = "pix";
+    pix.data.payment_methods[0].closing_day = null;
+    pix.data.payment_methods[0].due_day = null;
+    await expect(importBackup(db, pix)).resolves.toBeUndefined();
+  });
+
+  it("valida data de calendário real", async () => {
+    const db = newDb();
+
+    const feb30 = fixture();
+    feb30.data.transactions[0].date = "2026-02-30";
+    await expect(importBackup(db, feb30)).rejects.toThrow(/data/i);
+
+    const month45 = fixture();
+    month45.data.transactions[0].date = "2026-13-45";
+    await expect(importBackup(db, month45)).rejects.toThrow(/data/i);
+
+    const leap = fixture();
+    leap.data.transactions[0].date = "2028-02-29";
+    await expect(importBackup(db, leap)).resolves.toBeUndefined();
+  });
+
+  it("rejeita amount_cents zero e negativo", async () => {
+    const db = newDb();
+
+    const zero = fixture();
+    zero.data.transactions[0].amount_cents = 0;
+    await expect(importBackup(db, zero)).rejects.toThrow(/amount_cents/);
+
+    const negative = fixture();
+    negative.data.transactions[0].amount_cents = -100;
+    await expect(importBackup(db, negative)).rejects.toThrow(/amount_cents/);
+
+    const zeroSavings = fixture();
+    zeroSavings.data.savings_transactions[0].amount_cents = 0;
+    await expect(importBackup(db, zeroSavings)).rejects.toThrow(/amount_cents/);
+
+    const zeroIncome = fixture();
+    zeroIncome.data.incomes[0].amount_cents = 0;
+    await expect(importBackup(db, zeroIncome)).rejects.toThrow(/amount_cents/);
+
+    // saldos podem ser zero
+    const zeroBalance = fixture();
+    zeroBalance.data.savings_goals[0].current_amount_cents = 0;
+    zeroBalance.data.physical_debtors[0].current_balance_cents = 0;
+    zeroBalance.data.legal_debtors[0].outstanding_balance_cents = 0;
+    await expect(importBackup(db, zeroBalance)).resolves.toBeUndefined();
+  });
+});
+
+describe("importBackup — atomicidade", () => {
+  it("falha no bulkAdd deixa o banco exatamente como estava", async () => {
+    const db = newDb();
+    await seedAll(db, fixture().data);
+    const before = await exportBackup(db);
+
+    // JSON válido no zod, mas viola o índice único [payment_method_id+ref_month].
+    const invalid = fixture();
+    invalid.data.invoices.push({ ...invalid.data.invoices[0], id: uid() });
+    invalid.data.categories[0].name = "Outro nome";
+
+    await expect(importBackup(db, invalid)).rejects.toThrow();
+
+    const after = await exportBackup(db);
+    expect(after.data).toEqual(before.data);
+    expect(await db.invoices.count()).toBe(1);
+    expect(await db.categories.count()).toBe(1);
+    expect((await db.categories.toArray())[0].name).toBe("Mercado");
+  });
+
+  it("ids duplicados na mesma tabela também abortam a transação", async () => {
+    const db = newDb();
+    await seedAll(db, fixture().data);
+    const before = await exportBackup(db);
+
+    const invalid = fixture();
+    invalid.data.categories.push({ ...invalid.data.categories[0] });
+
+    await expect(importBackup(db, invalid)).rejects.toThrow();
+    expect((await exportBackup(db)).data).toEqual(before.data);
   });
 });

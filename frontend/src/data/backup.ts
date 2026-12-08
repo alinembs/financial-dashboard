@@ -8,179 +8,255 @@ export const BACKUP_VERSION = 1;
 // ── helpers de validação ─────────────────────────────────────────────────────
 
 const idSchema = z.string().min(1, "id vazio");
-/** Datas: "YYYY-MM-DD" */
-const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "esperado YYYY-MM-DD");
+
+/** Datas: "YYYY-MM-DD" — valida também o calendário real (rejeita 2026-02-30). */
+const dateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "esperado YYYY-MM-DD")
+  .refine((value) => {
+    const [year, month, day] = value.split("-").map(Number);
+    const parsed = new Date(Date.UTC(year, month - 1, day));
+    return (
+      parsed.getUTCFullYear() === year &&
+      parsed.getUTCMonth() === month - 1 &&
+      parsed.getUTCDate() === day
+    );
+  }, "data de calendário inválida");
+
 /** Mês de referência: "YYYY-MM" */
-const monthSchema = z.string().regex(/^\d{4}-\d{2}$/, "esperado YYYY-MM");
-/** Timestamps em ISO string */
-const timestampSchema = z.string().min(1, "timestamp vazio");
-/** Dinheiro sempre inteiro em centavos. */
-const centsSchema = z.number().int("valor monetário deve ser inteiro em centavos");
+const monthSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}$/, "esperado YYYY-MM")
+  .refine((value) => {
+    const month = Number(value.slice(5, 7));
+    return month >= 1 && month <= 12;
+  }, "mês inválido");
+
+/** Timestamps em ISO string (aceita "Z" e offsets). */
+const timestampSchema = z.string().datetime({ offset: true });
+
+/**
+ * Dinheiro sempre inteiro em centavos.
+ * - `positiveCents`: espelha os CHECK `amount > 0` do SQL.
+ * - `nonNegativeCents`: saldos, metas, valores totais e limites (`>= 0`).
+ */
+const positiveCents = z
+  .number()
+  .int("valor monetário deve ser inteiro em centavos")
+  .positive("valor monetário deve ser maior que zero");
+const nonNegativeCents = z
+  .number()
+  .int("valor monetário deve ser inteiro em centavos")
+  .min(0, "valor monetário não pode ser negativo");
 const dayOfMonthSchema = z.number().int().min(1).max(31);
 
-const nullableString = z.string().nullish();
-const nullableId = idSchema.nullish();
-const nullableDate = dateSchema.nullish();
-const nullableTimestamp = timestampSchema.nullish();
-const nullableCents = centsSchema.nullish();
+const nullableString = z.string().nullable();
+const nullableId = idSchema.nullable();
+const nullableDate = dateSchema.nullable();
+const nullableTimestamp = timestampSchema.nullable();
+const nullableCents = nonNegativeCents.nullable();
 
 // ── entidades ────────────────────────────────────────────────────────────────
+// Campos opcionais não existem: ausência falha na validação (`.strict()` também
+// rejeita campos desconhecidos).
 
-const categorySchema = z.object({
-  id: idSchema,
-  name: z.string().min(1),
-  color: nullableString,
-  icon: nullableString,
-  is_default: z.boolean(),
-  created_at: timestampSchema,
-});
+const categorySchema = z
+  .object({
+    id: idSchema,
+    name: z.string().min(1),
+    color: nullableString,
+    icon: nullableString,
+    is_default: z.boolean(),
+    created_at: timestampSchema,
+  })
+  .strict();
 
-const paymentMethodSchema = z.object({
-  id: idSchema,
-  name: z.string().min(1),
-  type: z.enum(["credit_card", "debit", "pix", "cash", "other"]),
-  color: nullableString,
-  is_default: z.boolean(),
-  closing_day: dayOfMonthSchema.nullish(),
-  due_day: dayOfMonthSchema.nullish(),
-  credit_limit_cents: nullableCents,
-  created_at: timestampSchema,
-});
+const paymentMethodSchema = z
+  .object({
+    id: idSchema,
+    name: z.string().min(1),
+    type: z.enum(["credit_card", "debit", "pix", "cash", "other"]),
+    color: nullableString,
+    is_default: z.boolean(),
+    closing_day: dayOfMonthSchema.nullable(),
+    due_day: dayOfMonthSchema.nullable(),
+    credit_limit_cents: nullableCents,
+    created_at: timestampSchema,
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    if (value.type !== "credit_card") return;
 
-const transactionSchema = z.object({
-  id: idSchema,
-  type: z.enum(["single", "subscription", "installment"]),
-  description: z.string(),
-  amount_cents: centsSchema,
-  date: dateSchema,
-  due_date: nullableDate,
-  category_id: nullableId,
-  payment_method_id: nullableId,
-  installment_group_id: nullableId,
-  installment_number: z.number().int().nullish(),
-  installment_total: z.number().int().nullish(),
-  is_paid: z.boolean(),
-  invoice_id: nullableId,
-  subscription_group_id: nullableId,
-  created_at: timestampSchema,
-});
+    if (value.closing_day === null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["closing_day"],
+        message: "closing_day é obrigatório quando type === 'credit_card'",
+      });
+    }
+    if (value.due_day === null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["due_day"],
+        message: "due_day é obrigatório quando type === 'credit_card'",
+      });
+    }
+  });
 
-const invoiceSchema = z.object({
-  id: idSchema,
-  payment_method_id: idSchema,
-  ref_month: monthSchema,
-  closing_date: nullableDate,
-  due_date: nullableDate,
-  is_paid: z.boolean(),
-  paid_at: nullableTimestamp,
-  created_at: timestampSchema,
-});
+const transactionSchema = z
+  .object({
+    id: idSchema,
+    type: z.enum(["single", "subscription", "installment"]),
+    description: z.string(),
+    amount_cents: positiveCents,
+    date: dateSchema,
+    due_date: nullableDate,
+    category_id: nullableId,
+    payment_method_id: nullableId,
+    installment_group_id: nullableId,
+    installment_number: z.number().int().nullable(),
+    installment_total: z.number().int().nullable(),
+    is_paid: z.boolean(),
+    invoice_id: nullableId,
+    subscription_group_id: nullableId,
+    created_at: timestampSchema,
+  })
+  .strict();
 
-const savingsGoalSchema = z.object({
-  id: idSchema,
-  name: z.string().min(1),
-  description: nullableString,
-  icon: nullableString,
-  color: nullableString,
-  target_amount_cents: centsSchema,
-  current_amount_cents: centsSchema,
-  target_date: nullableDate,
-  status: z.enum(["active", "completed", "cancelled"]),
-  auto_contribution: z.boolean(),
-  auto_amount_cents: nullableCents,
-  auto_frequency: z.enum(["daily", "weekly", "monthly"]).nullish(),
-  auto_next_date: nullableDate,
-  created_at: timestampSchema,
-  updated_at: timestampSchema,
-});
+const invoiceSchema = z
+  .object({
+    id: idSchema,
+    payment_method_id: idSchema,
+    ref_month: monthSchema,
+    closing_date: dateSchema,
+    due_date: dateSchema,
+    is_paid: z.boolean(),
+    paid_at: nullableTimestamp,
+    created_at: timestampSchema,
+  })
+  .strict();
 
-const savingsTransactionSchema = z.object({
-  id: idSchema,
-  goal_id: idSchema,
-  type: z.enum(["deposit", "withdrawal"]),
-  amount_cents: centsSchema,
-  note: nullableString,
-  date: dateSchema,
-  is_automatic: z.boolean(),
-  to_usable: z.boolean(),
-  created_at: timestampSchema,
-});
+const savingsGoalSchema = z
+  .object({
+    id: idSchema,
+    name: z.string().min(1),
+    description: nullableString,
+    icon: nullableString,
+    color: nullableString,
+    target_amount_cents: nonNegativeCents,
+    current_amount_cents: nonNegativeCents,
+    target_date: nullableDate,
+    status: z.enum(["active", "completed", "cancelled"]),
+    auto_contribution: z.boolean(),
+    auto_amount_cents: nullableCents,
+    auto_frequency: z.enum(["daily", "weekly", "monthly"]).nullable(),
+    auto_next_date: nullableDate,
+    created_at: timestampSchema,
+    updated_at: timestampSchema,
+  })
+  .strict();
 
-const physicalDebtorSchema = z.object({
-  id: idSchema,
-  name: z.string().min(1),
-  contact: nullableString,
-  original_amount_cents: centsSchema,
-  current_balance_cents: centsSchema,
-  due_date: nullableDate,
-  status: z.enum(["active", "paid", "renegotiated"]),
-  notes: nullableString,
-  created_at: timestampSchema,
-  updated_at: timestampSchema,
-});
+const savingsTransactionSchema = z
+  .object({
+    id: idSchema,
+    goal_id: idSchema,
+    type: z.enum(["deposit", "withdrawal"]),
+    amount_cents: positiveCents,
+    note: nullableString,
+    date: dateSchema,
+    is_automatic: z.boolean(),
+    to_usable: z.boolean(),
+    created_at: timestampSchema,
+  })
+  .strict();
 
-const physicalDebtPaymentSchema = z.object({
-  id: idSchema,
-  debtor_id: idSchema,
-  amount_cents: centsSchema,
-  payment_date: dateSchema,
-  note: nullableString,
-  created_at: timestampSchema,
-});
+const physicalDebtorSchema = z
+  .object({
+    id: idSchema,
+    name: z.string().min(1),
+    contact: nullableString,
+    original_amount_cents: nonNegativeCents,
+    current_balance_cents: nonNegativeCents,
+    due_date: nullableDate,
+    status: z.enum(["active", "paid", "renegotiated"]),
+    notes: nullableString,
+    created_at: timestampSchema,
+    updated_at: timestampSchema,
+  })
+  .strict();
 
-const legalDebtorSchema = z.object({
-  id: idSchema,
-  institution_name: z.string().min(1),
-  debt_type: z.enum(["loan", "financing", "credit_card", "overdraft", "other"]),
-  contracted_amount_cents: centsSchema,
-  total_installments: z.number().int().positive(),
-  current_installment: z.number().int().positive(),
-  installment_amount_cents: centsSchema,
-  outstanding_balance_cents: centsSchema,
-  due_day: dayOfMonthSchema.nullish(),
-  next_due_date: nullableDate,
-  interest_rate: z.number().nullish(),
-  status: z.enum(["active", "paid", "renegotiated", "defaulted"]),
-  notes: nullableString,
-  created_at: timestampSchema,
-  updated_at: timestampSchema,
-});
+const physicalDebtPaymentSchema = z
+  .object({
+    id: idSchema,
+    debtor_id: idSchema,
+    amount_cents: positiveCents,
+    payment_date: dateSchema,
+    note: nullableString,
+    created_at: timestampSchema,
+  })
+  .strict();
 
-const legalDebtPaymentSchema = z.object({
-  id: idSchema,
-  legal_debtor_id: idSchema,
-  installment_number: z.number().int(),
-  amount_paid_cents: centsSchema,
-  payment_date: dateSchema,
-  note: nullableString,
-  created_at: timestampSchema,
-});
+const legalDebtorSchema = z
+  .object({
+    id: idSchema,
+    institution_name: z.string().min(1),
+    debt_type: z.enum(["loan", "financing", "credit_card", "overdraft", "other"]),
+    contracted_amount_cents: nonNegativeCents,
+    total_installments: z.number().int().positive(),
+    current_installment: z.number().int().positive(),
+    installment_amount_cents: nonNegativeCents,
+    outstanding_balance_cents: nonNegativeCents,
+    due_day: dayOfMonthSchema.nullable(),
+    next_due_date: nullableDate,
+    interest_rate: z.number().min(0, "juros não pode ser negativo").nullable(),
+    status: z.enum(["active", "paid", "renegotiated", "defaulted"]),
+    notes: nullableString,
+    created_at: timestampSchema,
+    updated_at: timestampSchema,
+  })
+  .strict();
 
-const incomeCategorySchema = z.object({
-  id: idSchema,
-  name: z.string().min(1),
-  color: nullableString,
-  icon: nullableString,
-  is_default: z.boolean(),
-  created_at: timestampSchema,
-});
+const legalDebtPaymentSchema = z
+  .object({
+    id: idSchema,
+    legal_debtor_id: idSchema,
+    installment_number: z.number().int(),
+    amount_paid_cents: positiveCents,
+    payment_date: dateSchema,
+    note: nullableString,
+    created_at: timestampSchema,
+  })
+  .strict();
 
-const incomeSchema = z.object({
-  id: idSchema,
-  category_id: nullableId,
-  type: z.enum(["salary", "freelance", "rental", "investment", "bonus", "other"]),
-  description: z.string(),
-  source: nullableString,
-  amount_cents: centsSchema,
-  received_date: dateSchema,
-  is_recurring: z.boolean(),
-  recurrence_frequency: z.enum(["weekly", "monthly", "yearly"]).nullish(),
-  recurrence_group_id: nullableId,
-  expected_date: nullableDate,
-  is_received: z.boolean(),
-  notes: nullableString,
-  created_at: timestampSchema,
-});
+const incomeCategorySchema = z
+  .object({
+    id: idSchema,
+    name: z.string().min(1),
+    color: nullableString,
+    icon: nullableString,
+    is_default: z.boolean(),
+    created_at: timestampSchema,
+  })
+  .strict();
+
+const incomeSchema = z
+  .object({
+    id: idSchema,
+    category_id: nullableId,
+    type: z.enum(["salary", "freelance", "rental", "investment", "bonus", "other"]),
+    description: z.string(),
+    source: nullableString,
+    amount_cents: positiveCents,
+    received_date: dateSchema,
+    is_recurring: z.boolean(),
+    recurrence_frequency: z.enum(["weekly", "monthly", "yearly"]).nullable(),
+    recurrence_group_id: nullableId,
+    expected_date: nullableDate,
+    is_received: z.boolean(),
+    notes: nullableString,
+    created_at: timestampSchema,
+  })
+  .strict();
 
 const entitySchemas = {
   categories: categorySchema,
