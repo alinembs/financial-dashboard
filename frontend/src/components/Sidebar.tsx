@@ -17,6 +17,7 @@ import {
   IconSettings,
   IconSun,
 } from "@/components/ui/Icons";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 
 interface NavItem {
   to: string;
@@ -87,9 +88,8 @@ export function Sidebar() {
     <>
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex flex-col w-56 min-h-screen border-r-2 border-border-brut bg-bg-card fixed left-0 top-0 z-40">
-        <div className="font-display text-lg font-bold uppercase tracking-tight p-5 border-b-2 border-border-brut flex items-center gap-1">
-          <span className="bg-accent-yellow text-accent-yellow-fg px-1.5 py-0.5">Lupa</span>
-          <span className="text-text-primary">Finanças</span>
+        <div className="p-4 border-b-2 border-border-brut">
+          <BrandLogo size={28} />
         </div>
         <nav className="flex flex-col gap-1 p-3 flex-1">
           {DESKTOP_ITEMS.map((item) => {

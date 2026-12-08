@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { formatMonth } from "@/lib/format";
 import { useAppTheme } from "@/lib/theme";
 import { IconMoon, IconSun } from "@/components/ui/Icons";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 
 interface HeaderProps {
   month?: Date;
@@ -17,12 +18,8 @@ export function Header({ month, onPrevMonth, onNextMonth }: HeaderProps) {
     <header className="sticky top-0 z-40 border-b-2 border-border-brut bg-bg-card">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 md:px-6 md:py-3.5">
         {/* Marca */}
-        <Link
-          to="/dashboard"
-          className="font-display text-sm md:text-base font-bold uppercase tracking-tight shrink-0 flex items-center gap-1"
-        >
-          <span className="bg-accent-yellow text-accent-yellow-fg px-1.5 py-0.5">Lupa</span>
-          <span className="text-text-primary">Finanças</span>
+        <Link to="/dashboard" className="shrink-0" aria-label="Lupa Finanças — Início">
+          <BrandLogo size={26} compact={Boolean(month)} />
         </Link>
 
         {/* Navegação de mês compacta */}

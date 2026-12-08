@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Painel Financeiro">
-  <!-- Fonte dos PNGs em public/icons (gerados por script bun, sem dependências). -->
-  <rect width="64" height="64" fill="#0D0D0D"/>
-  <rect x="6" y="6" width="52" height="52" fill="none" stroke="#F0F0F0" stroke-width="4"/>
-  <rect x="14" y="34" width="9" height="16" fill="#F5D800"/>
-  <rect x="27.5" y="26" width="9" height="24" fill="#F5D800"/>
-  <rect x="41" y="17" width="9" height="33" fill="#F5D800"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Lupa Finanças</title>
+  <rect width="256" height="256" fill="#F5D800"/>
+  <g id="symbol" fill="#111111" transform="translate(24,24) scale(0.8125)">
+    <path d="M24 36 H40 V184 H144 V200 H24 Z"/>
+    <path fill-rule="evenodd" d="M52 36 H184 V136 L232 184 L196 220 L148 172 H52 Z M118 68 A36 36 0 1 0 118.01 68 Z"/>
+  </g>
 </svg>

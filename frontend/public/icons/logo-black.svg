@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Lupa Finanças — Símbolo</title>
+  <g id="symbol" fill="#111111">
+    <path d="M24 36 H40 V184 H144 V200 H24 Z"/>
+    <path fill-rule="evenodd" d="M52 36 H184 V136 L232 184 L196 220 L148 172 H52 Z M118 68 A36 36 0 1 0 118.01 68 Z"/>
+  </g>
+</svg>
