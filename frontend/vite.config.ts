@@ -5,7 +5,6 @@
 //     error logger plugins, and sandbox detection (port/host/strictPort).
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
-import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
   tanstackStart: {
@@ -25,26 +24,9 @@ export default defineConfig({
       },
     },
   },
-  vite: {
-    plugins: [
-      VitePWA({
-        // Registro manual em src/lib/pwa.ts: a shell HTML é pré-renderizada pelo
-        // TanStack Start, então a injeção automática de <script> não acontece.
-        injectRegister: false,
-        registerType: "autoUpdate",
-        // Manifest escrito à mão em public/manifest.webmanifest.
-        manifest: false,
-        includeAssets: ["icons/*.png"],
-        workbox: {
-          globPatterns: ["**/*.{js,css,html,svg,png,ico,webmanifest,woff2}"],
-          // Qualquer rota do roteador cai na shell quando offline.
-          navigateFallback: "/index.html",
-          navigateFallbackDenylist: [/^\/api\//],
-          cleanupOutdatedCaches: true,
-          clientsClaim: true,
-          skipWaiting: true,
-        },
-      }),
-    ],
-  },
+  // O service worker NÃO é gerado por plugin do Vite: o build multi-ambiente
+  // (client + server) do preset pré-renderiza a shell e só escreve index.html
+  // depois que os plugins fecham o bundle. O worker é gerado depois do
+  // `vite build`, por scripts/build-sw.mjs (workbox-build sobre dist/client).
+  // Manifest e ícones são estáticos em public/.
 });
