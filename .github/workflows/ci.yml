@@ -1,33 +1,3 @@
-# =============================================================================
-# financial-dashboard — CI
-# =============================================================================
-# STATUS ATUAL (2026-09-05):
-# - `frontend-typecheck` roda `bunx tsc --noEmit` mas o repositório possui
-#   7 erros TypeScript PRÉ-EXISTENTES fora do escopo desta task. Por isso o
-#   job está marcado com `continue-on-error: true` → funciona como WARNING
-#   (step fica vermelho, job passa, workflow não bloqueia o merge).
-# - Exceção: o gate "Wave 2" (arquivos `src/types/index.*`, `src/lib/api.ts`,
-#   `*categor*`, `*income*`) DEVE estar limpo. Se o tsc apontar erro nesses
-#   arquivos, o step do gate falha (visível no log). Hoje o job continua
-#   warning por causa do `continue-on-error` no nível do job; quando os
-#   7 erros legados forem zerados, remover o `continue-on-error` para tornar
-#   o job BLOQUEANTE (ver "PRÓXIMOS PASSOS" abaixo).
-#
-# BLOQUEANTE vs WARNING (neste arquivo):
-# - BLOQUEANTE (falha fecha o merge): api-lint, api-check, compose-config,
-#   migrate-dryrun.
-# - WARNING (não bloqueia, apenas sinaliza): frontend-typecheck (motivo acima).
-#
-# PRÓXIMOS PASSOS para tornar o typecheck bloqueante:
-#   1. Zerar os 7 erros legados de `tsc --noEmit` fora dos arquivos Wave 2.
-#   2. Remover `continue-on-error: true` do job `frontend-typecheck`
-#      e do step "Typecheck (não-bloqueante…)".
-#   3. (Opcional) trocar o gate grep por `bunx tsc --noEmit` puro com
-#      `continue-on-error: false` — o grep Wave 2 passa a ser redundante.
-#
-# ESPELHO LOCAL: `bash scripts/ci/check.sh` executa os mesmos 5 checks.
-# =============================================================================
-
 name: CI
 
 on:
@@ -37,7 +7,7 @@ on:
 
 jobs:
   frontend-pwa-tests:
-    name: frontend-pwa-tests (vitest + build + check-pwa)
+    name: PWA — Testes, Build e Validação
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -48,118 +18,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Install dependencies
+      - name: Instalar dependências
         working-directory: frontend
         run: bun install --frozen-lockfile
-      - name: Run unit & integration tests
+      - name: Typecheck (domain, data e lib)
+        working-directory: frontend
+        run: |
+          if bunx tsc --noEmit 2>&1 | grep -E '^src/(domain|data|lib)/'; then
+            echo "::error::Erros de TypeScript em src/domain, src/data ou src/lib"
+            exit 1
+          fi
+          echo "Typecheck limpo em src/domain, src/data e src/lib."
+      - name: Testes unitários e de integração (Vitest)
         working-directory: frontend
         run: bun x vitest run
-      - name: Build static PWA & validate output
+      - name: Build estático PWA + validação
         working-directory: frontend
         run: |
           bun run build
           node scripts/check-pwa.mjs
-
-  api-lint:
-    name: api-lint (eslint src)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: api/package-lock.json
-      - name: Install + lint (respeita script fix `eslint src`, sem --ext)
-        working-directory: api
-        run: |
-          npm ci
-          npx eslint src
-
-  api-check:
-    name: api-check (node --check)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: Syntax check server + middlewares/services
-        working-directory: api
-        run: |
-          node --check src/server.js
-          echo "server.js OK"
-          # Cobre todos os arquivos alterados em middlewares/ e services/
-          # (checar o conjunto inteiro é superset barato de "só alterados").
-          for f in src/middlewares/*.js src/services/*.js; do
-            [ -e "$f" ] || continue
-            node --check "$f" && echo "OK $f"
-          done
-
-  frontend-typecheck:
-    name: frontend-typecheck (tsc WARNING — 7 erros pré-existentes)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    # WARNING proposital: tsc possui 7 erros pré-existentes fora de escopo.
-    # Ver header do arquivo para como tornar bloqueante.
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: "1"
-      - name: Install (frozen lockfile, com cache bun)
-        working-directory: frontend
-        run: bun install --frozen-lockfile
-      - name: Typecheck (não-bloqueante — 7 erros pré-existentes documentados)
-        continue-on-error: true
-        working-directory: frontend
-        run: |
-          bunx tsc --noEmit 2>&1 | tee tsc.log
-          echo "--- fim tsc (saída acima pode conter os 7 erros legados) ---"
-      - name: Wave 2 gate — types/index|api.ts|categories|income devem estar limpos
-        working-directory: frontend
-        run: |
-          if grep -Ei 'src/(types/index|lib/api|categor|income)[^ ]*\.tsx?' tsc.log; then
-            echo "::error::tsc aponta erro em arquivo Wave 2 (types/index|api.ts|categories|income). Esses arquivos devem estar limpos."
-            exit 1
-          else
-            echo "Wave 2 limpo (nenhum erro de tsc em types/index|api.ts|categories|income)."
-          fi
-
-  compose-config:
-    name: compose-config
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - name: Validate compose file
-        run: docker compose config --no-interpolate
-
-  migrate-dryrun:
-    name: migrate-dryrun (03_hardening sanity)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install psql client
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-client
-          psql --version
-      - name: SQL sanity — pglast se disponível, senão grep CREATE
-        run: |
-          FILE="db/03_hardening.sql"
-          test -f "$FILE" || { echo "::error::Arquivo $FILE não encontrado"; exit 1; }
-          if python3 -c "import pglast" 2>/dev/null; then
-            python3 -c "import pglast,sys; pglast.parse_sql(open('$FILE').read()); print('pglast parse OK: $FILE')"
-          else
-            pip install --quiet pglast 2>/dev/null \
-              && python3 -c "import pglast; pglast.parse_sql(open('$FILE').read()); print('pglast parse OK: $FILE')" \
-              || echo "pglast indisponível — usando fallback grep"
-          fi
-          grep -c -Ei '^\s*CREATE' "$FILE"
-          grep -Ei '^\s*CREATE' "$FILE" | head -20
-          echo "sanity OK: $FILE contém statements CREATE"

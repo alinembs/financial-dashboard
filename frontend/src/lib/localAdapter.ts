@@ -106,9 +106,9 @@ async function initDb(targetDb: FinanceDB): Promise<void> {
 
   if (incCatCount === 0) {
     await targetDb.income_categories.bulkAdd([
-      { id: crypto.randomUUID(), name: "Salário", color: "#10B981", is_default: true, created_at: now },
-      { id: crypto.randomUUID(), name: "Freelance", color: "#3B82F6", is_default: true, created_at: now },
-      { id: crypto.randomUUID(), name: "Outros", color: "#9CA3AF", is_default: true, created_at: now },
+      { id: crypto.randomUUID(), name: "Salário", color: "#10B981", icon: null, is_default: true, created_at: now },
+      { id: crypto.randomUUID(), name: "Freelance", color: "#3B82F6", icon: null, is_default: true, created_at: now },
+      { id: crypto.randomUUID(), name: "Outros", color: "#9CA3AF", icon: null, is_default: true, created_at: now },
     ]);
   }
 
@@ -218,13 +218,13 @@ async function dispatch(
       if (method === "GET" && !id) {
         const isPaid =
           query.is_paid === "true" ? true : query.is_paid === "false" ? false : undefined;
+        const rows = await invoicesRepo.listInvoices(targetDb, {
+          paymentMethodId: query.payment_method_id,
+          month: query.month ?? query.ref_month,
+        });
         return {
           status: 200,
-          data: await invoicesRepo.listInvoices(targetDb, {
-            payment_method_id: query.payment_method_id,
-            ref_month: query.month ?? query.ref_month,
-            is_paid: isPaid,
-          }),
+          data: isPaid === undefined ? rows : rows.filter((r) => r.is_paid === isPaid),
         };
       }
       if (method === "GET" && id && !sub) {
@@ -270,7 +270,8 @@ async function dispatch(
     // ── Savings ───────────────────────────────────────────────────────────
     if (resource === "savings") {
       if (method === "GET" && !id) {
-        return { status: 200, data: await savingsRepo.listGoals(targetDb, query.status) };
+        const status = query.status && query.status !== "all" ? (query.status as never) : undefined;
+        return { status: 200, data: await savingsRepo.listGoals(targetDb, { status }) };
       }
       if (method === "POST" && !id) {
         return { status: 201, data: await savingsRepo.createGoal(targetDb, payload) };
@@ -309,7 +310,8 @@ async function dispatch(
         return { status: 200, data: await debtsRepo.upcomingAlerts(targetDb) };
       }
       if (method === "GET" && !id) {
-        return { status: 200, data: await debtsRepo.listDebts(targetDb, query.status) };
+        const status = query.status && query.status !== "all" ? (query.status as never) : undefined;
+        return { status: 200, data: await debtsRepo.listDebts(targetDb, { status }) };
       }
       if (method === "POST" && !id) {
         return { status: 201, data: await debtsRepo.createDebt(targetDb, payload) };
@@ -345,7 +347,11 @@ async function dispatch(
         return { status: 200, data: await debtsRepo.summaryLegalDebts(targetDb) };
       }
       if (method === "GET" && !id) {
-        return { status: 200, data: await debtsRepo.listLegalDebts(targetDb, query.status) };
+        const status = query.status && query.status !== "all" ? (query.status as never) : undefined;
+        return {
+          status: 200,
+          data: await debtsRepo.listLegalDebts(targetDb, { status, type: query.type as never }),
+        };
       }
       if (method === "POST" && !id) {
         return { status: 201, data: await debtsRepo.createLegalDebt(targetDb, payload) };
@@ -397,7 +403,7 @@ async function dispatch(
           data: await incomesRepo.listIncomes(targetDb, {
             month: query.month,
             type: query.type as never,
-            is_received: query.is_received as never,
+            isReceived: query.is_received as never,
           }),
         };
       }
