@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { db } from "@/data/db";
+import { db, TABLE_NAMES } from "@/data/db";
 import { exportBackup, importBackup } from "@/data/backup";
 import { todayLocal } from "@/domain/shared";
 import { useAppTheme, type AppTheme } from "@/lib/theme";
@@ -15,6 +15,7 @@ export const Route = createFileRoute("/_authenticated/settings")({
 });
 
 const LAST_BACKUP_KEY = "last_backup_at";
+const MAX_BACKUP_BYTES = 10 * 1024 * 1024; // 10 MB
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -41,6 +42,7 @@ function SettingsPage() {
         <ThemeCard />
         <BackupCard />
         <DataCard />
+        <DangerZoneCard />
         <AboutCard />
       </PageShell>
     </>
@@ -165,6 +167,14 @@ function BackupCard() {
     if (!file) return;
     e.target.value = "";
 
+    if (file.size > MAX_BACKUP_BYTES) {
+      setFeedback({
+        ok: false,
+        text: "Arquivo muito grande (limite de 10 MB).",
+      });
+      return;
+    }
+
     const confirmed = window.confirm(
       "Restaurar este backup vai SUBSTITUIR todos os dados atuais neste dispositivo. Deseja continuar?",
     );
@@ -261,7 +271,9 @@ function toCsv(rows: Record<string, unknown>[]): string {
   if (!rows.length) return "";
   const cols = Object.keys(rows[0]);
   const esc = (v: unknown) => {
-    const s = v === null || v === undefined ? "" : String(v);
+    let s = v === null || v === undefined ? "" : String(v);
+    // Neutraliza fórmulas de planilha (CSV Formula Injection)
+    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return [cols.join(";"), ...rows.map((r) => cols.map((c) => esc(r[c])).join(";"))].join("\n");
@@ -304,6 +316,64 @@ function DataCard() {
         className="brut-btn-secondary text-xs disabled:opacity-60"
       >
         {busy ? "Exportando…" : "Exportar transações (CSV)"}
+      </button>
+    </Card>
+  );
+}
+
+/* ─── Zona de perigo: apagar todos os dados locais ───────────── */
+function DangerZoneCard() {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  async function handleWipeAll() {
+    const first = window.confirm(
+      "Isso vai APAGAR PERMANENTEMENTE todos os seus lançamentos, faturas, cartões, metas e dívidas deste dispositivo. Recomendamos exportar um backup antes. Continuar?",
+    );
+    if (!first) return;
+
+    const second = window.confirm(
+      "Confirmação final: deseja realmente zerar todo o banco de dados local?",
+    );
+    if (!second) return;
+
+    setBusy(true);
+    setFeedback(null);
+    try {
+      await db.transaction(
+        "rw",
+        TABLE_NAMES.map((name) => db.table(name)),
+        async () => {
+          for (const name of TABLE_NAMES) {
+            await db.table(name).clear();
+          }
+        },
+      );
+      localStorage.removeItem(LAST_BACKUP_KEY);
+      localStorage.removeItem("lupa_onboarded");
+      await qc.invalidateQueries();
+      setFeedback("Todos os dados locais foram apagados deste dispositivo.");
+    } catch {
+      setFeedback("Falha ao apagar os dados locais.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card title="Exclusão de dados">
+      <p className="text-sm text-text-muted">
+        Apaga permanentemente todos os dados financeiros armazenados neste aparelho (IndexedDB).
+      </p>
+      {feedback && <p className="text-xs font-medium text-accent-red">{feedback}</p>}
+      <button
+        type="button"
+        onClick={handleWipeAll}
+        disabled={busy}
+        className="brut-btn-destructive text-xs disabled:opacity-60"
+      >
+        {busy ? "Apagando…" : "Apagar todos os dados deste dispositivo"}
       </button>
     </Card>
   );
