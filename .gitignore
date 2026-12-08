@@ -7,6 +7,11 @@ open_claude.sh
 .env
 .env.*.local
 
+# ── ferramentas / agentes locais ──
+.pipeline/
+.superpowers/
+opencode.json
+
 # ── deps / build ──
 node_modules/
 dist/
