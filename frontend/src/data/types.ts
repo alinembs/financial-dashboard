@@ -96,6 +96,8 @@ export interface Transaction {
   invoice_id: string | null;
   /** Agrupa ocorrências mensais de uma assinatura (geradas em tarefa futura). */
   subscription_group_id: string | null;
+  /** "YYYY-MM" — último mês com ocorrência da assinatura; null = sem fim. */
+  subscription_end_month: string | null;
   created_at: string;
 }
 

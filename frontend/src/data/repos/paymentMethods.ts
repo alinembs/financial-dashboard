@@ -11,7 +11,7 @@ import type { FinanceDB } from "../db";
 import type { PaymentMethod, PaymentMethodType } from "../types";
 import { assertCycle, type Cycle } from "../../domain/billing";
 import { fromCents, toCents } from "../../domain/shared";
-import { RepoError, badRequest, notFound } from "./errors";
+import { RepoError, badRequest, conflict, notFound } from "./errors";
 import { recalculateOpenInvoices } from "./invoices";
 
 /** Tipos aceitos (mesmo enum dos validators da API). */
@@ -155,59 +155,70 @@ export async function updatePaymentMethod(
   id: string,
   data: PaymentMethodPatch,
 ): Promise<PaymentMethodRow> {
-  const existing = await db.payment_methods.get(id);
-  if (!existing) throw notFound("Payment method");
-  if (existing.is_default) {
-    throw new RepoError(403, "Cannot modify a default payment method");
-  }
+  return db.transaction("rw", db.payment_methods, db.invoices, db.transactions, async () => {
+    const existing = await db.payment_methods.get(id);
+    if (!existing) throw notFound("Payment method");
+    if (existing.is_default) {
+      throw new RepoError(403, "Cannot modify a default payment method");
+    }
 
-  const type = data.type === undefined ? existing.type : assertType(data.type);
-  const closing = data.closing_day === undefined ? existing.closing_day : data.closing_day;
-  const due = data.due_day === undefined ? existing.due_day : data.due_day;
-  const cycle = type === "credit_card" ? assertCardCycle(closing, due) : null;
+    const type = data.type === undefined ? existing.type : assertType(data.type);
 
-  const patch: Partial<PaymentMethod> = {
-    type,
-    closing_day: cycle?.closingDay ?? null,
-    due_day: cycle?.dueDay ?? null,
-  };
-  if (data.name !== undefined) patch.name = assertName(data.name);
-  if (data.color !== undefined) patch.color = data.color ?? null;
-  if (data.credit_limit !== undefined) {
-    patch.credit_limit_cents = data.credit_limit === null ? null : limitCents(data.credit_limit);
-  }
+    if (existing.type === "credit_card" && type !== "credit_card") {
+      const txCount = await db.transactions.where("payment_method_id").equals(id).count();
+      if (txCount > 0) {
+        throw conflict(
+          "Não é possível alterar o tipo de um cartão com transações vinculadas; crie outra forma de pagamento",
+        );
+      }
+    }
 
-  const cycleChanged =
-    cycle !== null &&
-    (cycle.closingDay !== existing.closing_day || cycle.dueDay !== existing.due_day);
+    const closing = data.closing_day === undefined ? existing.closing_day : data.closing_day;
+    const due = data.due_day === undefined ? existing.due_day : data.due_day;
+    const cycle = type === "credit_card" ? assertCardCycle(closing, due) : null;
 
-  await db.transaction("rw", db.payment_methods, db.invoices, db.transactions, async () => {
+    const patch: Partial<PaymentMethod> = {
+      type,
+      closing_day: cycle?.closingDay ?? null,
+      due_day: cycle?.dueDay ?? null,
+    };
+    if (data.name !== undefined) patch.name = assertName(data.name);
+    if (data.color !== undefined) patch.color = data.color ?? null;
+    if (data.credit_limit !== undefined) {
+      patch.credit_limit_cents = data.credit_limit === null ? null : limitCents(data.credit_limit);
+    }
+
+    const cycleChanged =
+      cycle !== null &&
+      (cycle.closingDay !== existing.closing_day || cycle.dueDay !== existing.due_day);
+
     await db.payment_methods.update(id, patch);
     if (cycleChanged) await recalculateOpenInvoices(db, id);
-  });
 
-  const fresh = await db.payment_methods.get(id);
-  if (!fresh) throw notFound("Payment method");
-  return toRow(fresh);
+    const fresh = await db.payment_methods.get(id);
+    if (!fresh) throw notFound("Payment method");
+    return toRow(fresh);
+  });
 }
 
 /**
- * Exclui a forma de pagamento. Como o banco local não tem FKs, as referências
- * órfãs são limpas junto: transações ficam sem payment_method_id/invoice_id e as
- * faturas do cartão são removidas.
+ * Exclui a forma de pagamento. Se houver qualquer transação vinculada, rejeita
+ * com 409 (mesmo comportamento da FK NO ACTION do Postgres). Sem transações,
+ * remove também faturas vazias remanescentes.
  */
 export async function deletePaymentMethod(db: FinanceDB, id: string): Promise<void> {
-  const existing = await db.payment_methods.get(id);
-  if (!existing) throw notFound("Payment method");
-  if (existing.is_default) {
-    throw new RepoError(403, "Cannot modify a default payment method");
-  }
-
   await db.transaction("rw", db.payment_methods, db.invoices, db.transactions, async () => {
-    await db.transactions
-      .where("payment_method_id")
-      .equals(id)
-      .modify({ payment_method_id: null, invoice_id: null });
+    const existing = await db.payment_methods.get(id);
+    if (!existing) throw notFound("Payment method");
+    if (existing.is_default) {
+      throw new RepoError(403, "Cannot modify a default payment method");
+    }
+
+    const txCount = await db.transactions.where("payment_method_id").equals(id).count();
+    if (txCount > 0) {
+      throw conflict("Não é possível excluir uma forma de pagamento com transações vinculadas");
+    }
+
     await db.invoices.where("payment_method_id").equals(id).delete();
     await db.payment_methods.delete(id);
   });

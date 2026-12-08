@@ -21,7 +21,7 @@ import {
 } from "../../domain/shared";
 import { installmentPlan, invoiceFor, scheduleMonthly, type Cycle } from "../../domain/billing";
 import { badRequest, conflict, notFound } from "./errors";
-import { cycleOf, ensureInvoice } from "./invoices";
+import { cycleOf, pruneEmptyOpenInvoices, resolveOpenInvoice } from "./invoices";
 
 const uid = () => crypto.randomUUID();
 const nowIso = () => new Date().toISOString();
@@ -326,7 +326,7 @@ async function resolveInvoice(
   if (!paymentMethodId || !occurrence.refMonth) {
     return { invoice_id: null, due_date: occurrence.due_date };
   }
-  const invoice = await ensureInvoice(db, paymentMethodId, occurrence.refMonth);
+    const invoice = await resolveOpenInvoice(db, paymentMethodId, occurrence.refMonth);
   return { invoice_id: invoice.id, due_date: invoice.due_date };
 }
 
@@ -380,6 +380,7 @@ export async function createTransaction(
           is_paid: false,
           invoice_id: resolved.invoice_id,
           subscription_group_id: null,
+          subscription_end_month: null,
           created_at: nowIso(),
         };
         await db.transactions.add(record);
@@ -420,6 +421,7 @@ export async function createTransaction(
           is_paid: false,
           invoice_id: resolved.invoice_id,
           subscription_group_id: groupId,
+          subscription_end_month: null,
           created_at: nowIso(),
         };
         await db.transactions.add(record);
@@ -432,7 +434,7 @@ export async function createTransaction(
     }
 
     const invoice = cycle
-      ? await ensureInvoice(db, paymentMethodId as string, invoiceFor(date, cycle).refMonth)
+      ? await resolveOpenInvoice(db, paymentMethodId as string, invoiceFor(date, cycle).refMonth)
       : null;
 
     const record: Transaction = {
@@ -450,6 +452,7 @@ export async function createTransaction(
       is_paid: false,
       invoice_id: invoice?.id ?? null,
       subscription_group_id: null,
+      subscription_end_month: null,
       created_at: nowIso(),
     };
     await db.transactions.add(record);
@@ -462,17 +465,6 @@ export async function updateTransaction(
   id: string,
   data: UpdateTransactionInput,
 ): Promise<TransactionApi> {
-  const existing = await db.transactions.get(id);
-  if (!existing) throw notFound("Transaction");
-  await assertInvoiceNotPaid(db, [existing]);
-
-  if (data.category_id !== undefined && data.category_id !== null) {
-    await assertCategoryExists(db, data.category_id);
-  }
-  if (data.payment_method_id !== undefined && data.payment_method_id !== null) {
-    await assertPaymentMethodExists(db, data.payment_method_id);
-  }
-
   const patch: Partial<Transaction> = {};
   if (data.description !== undefined) patch.description = assertDescription(data.description);
   if (data.amount !== undefined) patch.amount_cents = assertAmount(data.amount);
@@ -487,33 +479,57 @@ export async function updateTransaction(
   const touchesInvoice =
     data.date !== undefined || data.amount !== undefined || data.payment_method_id !== undefined;
 
-  if (touchesInvoice) {
-    const nextPaymentMethodId =
-      patch.payment_method_id !== undefined ? patch.payment_method_id : existing.payment_method_id;
-    const nextDate = patch.date ?? existing.date;
-    const pm = nextPaymentMethodId ? await db.payment_methods.get(nextPaymentMethodId) : undefined;
-    const cycle = cycleOf(pm);
+  // Checagem de fatura paga, resolução da fatura e escrita numa única transação.
+  return db.transaction(
+    "rw",
+    [db.transactions, db.invoices, db.payment_methods, db.categories],
+    async () => {
+    const existing = await db.transactions.get(id);
+    if (!existing) throw notFound("Transaction");
+    await assertInvoiceNotPaid(db, [existing]);
 
-    if (cycle && nextPaymentMethodId) {
-      const invoice = await ensureInvoice(
-        db,
-        nextPaymentMethodId,
-        invoiceFor(nextDate, cycle).refMonth,
-      );
-      patch.invoice_id = invoice.id;
-      if (data.due_date === undefined) patch.due_date = invoice.due_date;
-    } else {
-      patch.invoice_id = null;
+    if (data.category_id !== undefined && data.category_id !== null) {
+      await assertCategoryExists(db, data.category_id);
     }
-  }
+    if (data.payment_method_id !== undefined && data.payment_method_id !== null) {
+      await assertPaymentMethodExists(db, data.payment_method_id);
+    }
 
-  await db.transaction("rw", db.transactions, db.invoices, db.payment_methods, async () => {
+    if (touchesInvoice) {
+      const nextPaymentMethodId =
+        patch.payment_method_id !== undefined ? patch.payment_method_id : existing.payment_method_id;
+      const nextDate = patch.date ?? existing.date;
+      const pm = nextPaymentMethodId
+        ? await db.payment_methods.get(nextPaymentMethodId)
+        : undefined;
+      const cycle = cycleOf(pm);
+
+      if (cycle && nextPaymentMethodId) {
+        const invoice = await resolveOpenInvoice(
+          db,
+          nextPaymentMethodId,
+          invoiceFor(nextDate, cycle).refMonth,
+        );
+        patch.invoice_id = invoice.id;
+        if (data.due_date === undefined) patch.due_date = invoice.due_date;
+      } else {
+        patch.invoice_id = null;
+      }
+    }
+
     await db.transactions.update(id, patch);
-  });
 
-  const fresh = await db.transactions.get(id);
-  if (!fresh) throw notFound("Transaction");
-  return transactionApi(fresh);
+    const fresh = await db.transactions.get(id);
+    if (!fresh) throw notFound("Transaction");
+
+    // A fatura antiga pode ter ficado vazia depois do movimento.
+    if (existing.invoice_id && existing.invoice_id !== fresh.invoice_id) {
+      await pruneEmptyOpenInvoices(db, existing.payment_method_id ?? undefined);
+    }
+
+      return transactionApi(fresh);
+    },
+  );
 }
 
 export async function deleteTransaction(
@@ -521,40 +537,59 @@ export async function deleteTransaction(
   id: string,
   options: DeleteTransactionOptions = {},
 ): Promise<void> {
-  const existing = await db.transactions.get(id);
-  if (!existing) throw notFound("Transaction");
+  await db.transaction("rw", db.transactions, db.invoices, async () => {
+    const existing = await db.transactions.get(id);
+    if (!existing) throw notFound("Transaction");
 
-  if (options.scope === "future" && existing.subscription_group_id) {
-    const group = await db.transactions
-      .where("subscription_group_id")
-      .equals(existing.subscription_group_id)
-      .toArray();
-    const targets = group.filter((t) => t.date >= existing.date);
-    await assertInvoiceNotPaid(db, targets);
-    await db.transactions.bulkDelete(targets.map((t) => t.id));
-    return;
-  }
+    if (options.scope === "future" && existing.subscription_group_id) {
+      const group = await db.transactions
+        .where("subscription_group_id")
+        .equals(existing.subscription_group_id)
+        .toArray();
+      const targets = group.filter((t) => t.date >= existing.date);
+      await assertInvoiceNotPaid(db, targets);
+      await db.transactions.bulkDelete(targets.map((t) => t.id));
 
-  await assertInvoiceNotPaid(db, [existing]);
-  await db.transactions.delete(id);
+      const remaining = group.filter((t) => t.date < existing.date);
+      if (remaining.length > 0) {
+        const endMonth = addMonthsToYearMonth(yearMonthOf(existing.date), -1);
+        for (const row of remaining) {
+          await db.transactions.update(row.id, { subscription_end_month: endMonth });
+        }
+      }
+
+      await pruneEmptyOpenInvoices(db, existing.payment_method_id ?? undefined);
+      return;
+    }
+
+    await assertInvoiceNotPaid(db, [existing]);
+    await db.transactions.delete(id);
+    if (existing.invoice_id) {
+      await pruneEmptyOpenInvoices(db, existing.payment_method_id ?? undefined);
+    }
+  });
 }
 
 export async function deleteInstallmentGroup(
   db: FinanceDB,
   groupId: string,
 ): Promise<{ deleted: number }> {
-  const rows = await db.transactions.where("installment_group_id").equals(groupId).toArray();
-  if (rows.length === 0) throw notFound("Installment group");
+  return db.transaction("rw", db.transactions, db.invoices, async () => {
+    const rows = await db.transactions.where("installment_group_id").equals(groupId).toArray();
+    if (rows.length === 0) throw notFound("Installment group");
 
-  await assertInvoiceNotPaid(db, rows);
-  await db.transactions.bulkDelete(rows.map((row) => row.id));
-  return { deleted: rows.length };
+    await assertInvoiceNotPaid(db, rows);
+    await db.transactions.bulkDelete(rows.map((row) => row.id));
+    await pruneEmptyOpenInvoices(db, rows[0].payment_method_id ?? undefined);
+    return { deleted: rows.length };
+  });
 }
 
 /**
- * Estende todos os grupos de assinatura até `untilMonth` (inclusive), criando
- * apenas as ocorrências que ainda não existem (mesma data gerada por
- * scheduleMonthly). Devolve quantas ocorrências criou.
+ * Estende todos os grupos de assinatura até `untilMonth` (inclusive),
+ * acrescentando apenas ocorrências DEPOIS da última existente do grupo
+ * (nunca preenche buracos de exclusões 'this') e respeitando
+ * `subscription_end_month`. Devolve quantas ocorrências criou.
  */
 export async function ensureSubscriptionOccurrences(
   db: FinanceDB,
@@ -580,19 +615,32 @@ export async function ensureSubscriptionOccurrences(
       const first = rows.reduce((a, b) =>
         a.date === b.date ? (a.created_at <= b.created_at ? a : b) : a.date <= b.date ? a : b,
       );
+      const lastDate = rows.reduce((max, row) => (row.date > max ? row.date : max), first.date);
+      const endMonths = rows
+        .map((row) => row.subscription_end_month)
+        .filter((m): m is string => m !== null);
+      const groupEndMonth =
+        endMonths.length > 0 ? endMonths.reduce((a, b) => (a <= b ? a : b)) : null;
+
+      const effectiveEnd =
+        groupEndMonth !== null && groupEndMonth < end ? (groupEndMonth as YearMonth) : end;
+
       const startMonth = yearMonthOf(first.date);
-      if (monthSpan(startMonth, end) < 0) continue;
+      if (monthSpan(startMonth, effectiveEnd) < 0) continue;
 
       const pm = first.payment_method_id
         ? await db.payment_methods.get(first.payment_method_id)
         : undefined;
       const cycle: Cycle | null = cycleOf(pm);
 
-      const existingDates = new Set(rows.map((row) => row.date));
-      const occurrences = scheduleMonthly(first.date, monthSpan(startMonth, end) + 1, cycle);
+      const occurrences = scheduleMonthly(
+        first.date,
+        monthSpan(startMonth, effectiveEnd) + 1,
+        cycle,
+      );
 
       for (const occurrence of occurrences) {
-        if (existingDates.has(occurrence.date)) continue;
+        if (occurrence.date <= lastDate) continue;
         const resolved = await resolveInvoice(db, first.payment_method_id, {
           date: occurrence.date,
           due_date: occurrence.dueDate,
@@ -613,6 +661,7 @@ export async function ensureSubscriptionOccurrences(
           is_paid: false,
           invoice_id: resolved.invoice_id,
           subscription_group_id: first.subscription_group_id,
+          subscription_end_month: groupEndMonth,
           created_at: nowIso(),
         });
         created += 1;

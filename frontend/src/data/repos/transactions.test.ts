@@ -421,7 +421,7 @@ describe("assinaturas", () => {
     ).toBe(25);
   });
 
-  it("excluir com scope 'future' remove a ocorrência e as futuras do grupo", async () => {
+  it("excluir com scope 'future' remove a ocorrência e as futuras e não recria ao estender", async () => {
     const db = newDb();
     const pm = await pix(db);
     await createTransaction(db, {
@@ -437,6 +437,98 @@ describe("assinaturas", () => {
     await deleteTransaction(db, rows[2].id, { scope: "future" });
 
     expect(await db.transactions.count()).toBe(2);
+    const remaining = await db.transactions.toArray();
+    expect(remaining.every((r) => r.subscription_end_month === addMonthsToYearMonth(currentMonth, 1))).toBe(true);
+
+    const until = addMonthsToYearMonth(currentMonth, 24);
+    expect(await ensureSubscriptionOccurrences(db, until)).toBe(0);
+    expect(await db.transactions.count()).toBe(2);
+  });
+
+  it("excluir com scope 'this' não é recriado por ensureSubscriptionOccurrences", async () => {
+    const db = newDb();
+    const pm = await pix(db);
+    await createTransaction(db, {
+      type: "subscription",
+      description: "Cloud",
+      amount: 15,
+      date: firstDate,
+      payment_method_id: pm.id,
+    });
+
+    const rows = await db.transactions.where("type").equals("subscription").toArray();
+    rows.sort((a, b) => a.date.localeCompare(b.date));
+    const deletedDate = rows[3].date;
+    await deleteTransaction(db, rows[3].id, { scope: "this" });
+    expect(await db.transactions.count()).toBe(12);
+
+    const until = addMonthsToYearMonth(currentMonth, 14);
+    expect(await ensureSubscriptionOccurrences(db, until)).toBe(2);
+    const after = await db.transactions.toArray();
+    expect(after.some((r) => r.date === deletedDate)).toBe(false);
+    expect(after.length).toBe(14);
+  });
+
+  it("fatura paga é imutável: compra avulsa e parcelamento no período pago caem na próxima aberta", async () => {
+    const db = newDb();
+    const pm = await card(db);
+    const initial = asSingle(
+      await createTransaction(db, {
+        type: "single",
+        description: "Original",
+        amount: 100,
+        date: "2026-03-02",
+        payment_method_id: pm.id,
+      }),
+    );
+    const marchId = initial.invoice_id!;
+    await payInvoice(db, marchId);
+
+    const lateSingle = asSingle(
+      await createTransaction(db, {
+        type: "single",
+        description: "Atrasada",
+        amount: 50,
+        date: "2026-03-03",
+        payment_method_id: pm.id,
+      }),
+    );
+    expect(lateSingle.invoice_id).toBe(await invoiceIdFor(db, pm.id, "2026-04"));
+    expect(lateSingle.due_date).toBe("2026-04-12");
+
+    const inst = (await createTransaction(db, {
+      type: "installment",
+      description: "Parcela",
+      amount: 200,
+      date: "2026-03-01",
+      installments_count: 2,
+      payment_method_id: pm.id,
+    })) as InstallmentCreation;
+    expect(inst.installments[0].invoice_id).toBe(await invoiceIdFor(db, pm.id, "2026-04"));
+    expect(inst.installments[1].invoice_id).toBe(await invoiceIdFor(db, pm.id, "2026-04"));
+
+    // Total da fatura paga permanece 100 (apenas a transação original)
+    const marchTxs = await db.transactions.where("invoice_id").equals(marchId).toArray();
+    expect(marchTxs.length).toBe(1);
+    expect(marchTxs[0].amount_cents).toBe(10000);
+  });
+
+  it("excluir a única compra de uma fatura aberta remove a fatura vazia", async () => {
+    const db = newDb();
+    const pm = await card(db);
+    const tx = asSingle(
+      await createTransaction(db, {
+        type: "single",
+        description: "Única",
+        amount: 40,
+        date: "2026-03-04",
+        payment_method_id: pm.id,
+      }),
+    );
+    expect(await db.invoices.count()).toBe(1);
+
+    await deleteTransaction(db, tx.id);
+    expect(await db.invoices.count()).toBe(0);
   });
 });
 

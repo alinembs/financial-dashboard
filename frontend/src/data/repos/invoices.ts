@@ -140,6 +140,50 @@ export async function ensureInvoice(
   }
 }
 
+/**
+ * Devolve a fatura em que a transação DEVE ser lançada: a de `refMonth` quando
+ * está em aberto; se estiver PAGA, avança mês a mês (invoiceForRefMonth) até a
+ * primeira fatura não paga, criando-a via ensureInvoice.
+ *
+ * Fatura paga é imutável — nenhuma transação nova é anexada a ela.
+ */
+export async function resolveOpenInvoice(
+  db: FinanceDB,
+  paymentMethodId: string,
+  refMonth: string,
+): Promise<Invoice> {
+  const pm = await db.payment_methods.get(paymentMethodId);
+  if (!pm) throw notFound("Payment method");
+  const cycle = requireCycle(pm);
+
+  let month = assertRefMonth(refMonth);
+  for (;;) {
+    const info = invoiceForRefMonth(month, cycle);
+    const invoice = await ensureInvoice(db, paymentMethodId, info.refMonth);
+    if (!invoice.is_paid) return invoice;
+    month = addMonthsToYearMonth(info.refMonth, 1);
+  }
+}
+
+/**
+ * Remove as faturas ABERTAS que ficaram sem transações (faturas pagas nunca são
+ * removidas). Quando `paymentMethodId` é informado, só olha as do cartão.
+ */
+export async function pruneEmptyOpenInvoices(
+  db: FinanceDB,
+  paymentMethodId?: string,
+): Promise<void> {
+  const invoices = paymentMethodId
+    ? await db.invoices.where("payment_method_id").equals(paymentMethodId).toArray()
+    : await db.invoices.toArray();
+
+  for (const invoice of invoices) {
+    if (invoice.is_paid) continue;
+    const count = await db.transactions.where("invoice_id").equals(invoice.id).count();
+    if (count === 0) await db.invoices.delete(invoice.id);
+  }
+}
+
 export async function listInvoices(
   db: FinanceDB,
   filters: InvoiceFilters = {},
@@ -246,7 +290,8 @@ export async function recalculateOpenInvoices(
     for (const transaction of transactions) {
       if (transaction.invoice_id && paidIds.has(transaction.invoice_id)) continue;
       const info = invoiceFor(transaction.date, cycle);
-      const invoice = await ensureInvoice(db, paymentMethodId, info.refMonth);
+      // Fatura paga no mês da compra: a transação cai na próxima em aberto.
+      const invoice = await resolveOpenInvoice(db, paymentMethodId, info.refMonth);
       if (transaction.invoice_id !== invoice.id || transaction.due_date !== invoice.due_date) {
         await db.transactions.update(transaction.id, {
           invoice_id: invoice.id,
@@ -255,14 +300,6 @@ export async function recalculateOpenInvoices(
       }
     }
 
-    const remaining = await db.invoices
-      .where("payment_method_id")
-      .equals(paymentMethodId)
-      .toArray();
-    for (const invoice of remaining) {
-      if (invoice.is_paid) continue;
-      const count = await db.transactions.where("invoice_id").equals(invoice.id).count();
-      if (count === 0) await db.invoices.delete(invoice.id);
-    }
+    await pruneEmptyOpenInvoices(db, paymentMethodId);
   });
 }
