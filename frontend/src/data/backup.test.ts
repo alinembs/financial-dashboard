@@ -80,6 +80,7 @@ function fixture(): BackupV1 {
           is_paid: false,
           invoice_id: invoiceId,
           subscription_group_id: null,
+          subscription_end_month: null,
           created_at: TS,
         },
         {
@@ -97,6 +98,7 @@ function fixture(): BackupV1 {
           is_paid: true,
           invoice_id: null,
           subscription_group_id: uid(),
+          subscription_end_month: null,
           created_at: TS,
         },
       ],

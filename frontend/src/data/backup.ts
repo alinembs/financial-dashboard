@@ -119,6 +119,7 @@ const transactionSchema = z
     is_paid: z.boolean(),
     invoice_id: nullableId,
     subscription_group_id: nullableId,
+    subscription_end_month: monthSchema.nullable(),
     created_at: timestampSchema,
   })
   .strict();
