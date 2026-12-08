@@ -43,14 +43,14 @@ export function LaunchSplash() {
           sessionStorage.setItem(SESSION_PLAYED_KEY, "1");
           setPhase("opening");
         }
-      }, 1900);
+      }, 2500);
       return () => window.clearTimeout(t);
     }
 
     if (phase === "opening") {
       const t = window.setTimeout(() => {
         setPhase("done");
-      }, 480);
+      }, 520);
       return () => window.clearTimeout(t);
     }
   }, [phase]);

@@ -334,31 +334,31 @@
 .splash-lens-search {
   transform-box: fill-box;
   transform-origin: center;
-  animation: splash-lens-search 1800ms cubic-bezier(0.25, 0.9, 0.35, 1) forwards;
+  animation: splash-lens-search 2500ms cubic-bezier(0.25, 0.9, 0.35, 1) forwards;
 }
 
 .splash-l-lock {
-  animation: splash-l-lock 1800ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: splash-l-lock 2500ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .splash-coin-tl {
-  animation: splash-coin-tl 1800ms ease-out forwards;
+  animation: splash-coin-tl 2500ms ease-out forwards;
 }
 .splash-coin-tr {
-  animation: splash-coin-tr 1800ms ease-out forwards;
+  animation: splash-coin-tr 2500ms ease-out forwards;
 }
 .splash-coin-bl {
-  animation: splash-coin-bl 1800ms ease-out forwards;
+  animation: splash-coin-bl 2500ms ease-out forwards;
 }
 .splash-coin-br {
-  animation: splash-coin-br 1800ms ease-out forwards;
+  animation: splash-coin-br 2500ms ease-out forwards;
 }
 .splash-coin-center {
-  animation: splash-coin-center 1800ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: splash-coin-center 2500ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .splash-wordmark-in {
-  animation: splash-wordmark-in 1800ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: splash-wordmark-in 2500ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .splash-cta-in {
@@ -367,7 +367,7 @@
 
 .splash-curtain-left,
 .splash-curtain-right {
-  transition: transform 440ms cubic-bezier(0.76, 0, 0.24, 1);
+  transition: transform 500ms cubic-bezier(0.76, 0, 0.24, 1);
   will-change: transform;
 }
 
