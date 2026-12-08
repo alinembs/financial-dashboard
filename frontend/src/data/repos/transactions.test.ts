@@ -459,7 +459,7 @@ describe("assinaturas", () => {
     const rows = await db.transactions.where("type").equals("subscription").toArray();
     rows.sort((a, b) => a.date.localeCompare(b.date));
     const deletedDate = rows[3].date;
-    await deleteTransaction(db, rows[3].id, { scope: "this" });
+    await deleteTransaction(db, rows[3].id, { scope: "one" });
     expect(await db.transactions.count()).toBe(12);
 
     const until = addMonthsToYearMonth(currentMonth, 14);
