@@ -100,18 +100,24 @@ function BackupCard() {
     setFeedback(null);
     try {
       const text = await file.text();
-      const parsed = JSON.parse(text);
-      const summary = await importBackup(db, parsed);
+      const parsed = JSON.parse(text) as { data?: Record<string, unknown[]> };
+      await importBackup(db, parsed);
       await qc.invalidateQueries();
-      const totalRows = Object.values(summary).reduce((acc, n) => acc + n, 0);
+      const totalRows = parsed.data
+        ? Object.values(parsed.data).reduce(
+            (acc, list) => acc + (Array.isArray(list) ? list.length : 0),
+            0,
+          )
+        : 0;
       setFeedback({
         ok: true,
         text: `Backup restaurado com sucesso (${totalRows} registros importados).`,
       });
     } catch (err) {
+      const msg = err instanceof Error ? err.message : "Falha ao restaurar backup.";
       setFeedback({
         ok: false,
-        text: err instanceof Error ? `Backup inválido: ${err.message}` : "Falha ao restaurar backup.",
+        text: msg.startsWith("Backup inválido") ? msg : `Backup inválido: ${msg}`,
       });
     } finally {
       setBusy(false);
