@@ -1,6 +1,6 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { ymKey, fmtBRL, formatMonth } from "@/lib/format";
 import { Header, PageShell } from "@/components/Header";
@@ -21,6 +21,7 @@ import type {
   Category,
   DashboardOverview,
   InstallmentGroup,
+  InvoiceSummary,
   PaymentMethod,
   Transaction,
 } from "@/types";
@@ -32,16 +33,22 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="brut-card p-5">
-      <h2 className="font-display text-sm font-bold uppercase tracking-wider text-text-muted">
+    <section className="brut-card p-4 md:p-5">
+      <h2 className="font-display text-xs font-bold uppercase tracking-wider text-text-muted">
         {title}
       </h2>
-      <div className="mt-4">{children}</div>
+      <div className="mt-3.5">{children}</div>
     </section>
   );
 }
 
+function fmtShortDate(iso: string): string {
+  const [, m, d] = iso.split("-");
+  return d && m ? `${d}/${m}` : iso;
+}
+
 function Dashboard() {
+  const qc = useQueryClient();
   const [month, setMonth] = useState(() => {
     const d = new Date();
     d.setDate(1);
@@ -51,6 +58,23 @@ function Dashboard() {
   const ym = ymKey(month);
 
   const navigate = useNavigate();
+
+  const openInvoicesQ = useQuery({
+    queryKey: ["invoices", "open"],
+    queryFn: async () =>
+      (await api.get<InvoiceSummary[]>("/invoices", { params: { is_paid: "false" } })).data,
+    staleTime: 30_000,
+  });
+
+  const payInvoiceMut = useMutation({
+    mutationFn: async (id: string) => (await api.post(`/invoices/${id}/pay`)).data,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["invoices"] });
+      qc.invalidateQueries({ queryKey: ["dashboard-summary"] });
+      qc.invalidateQueries({ queryKey: ["dashboard-overview"] });
+      qc.invalidateQueries({ queryKey: ["transactions"] });
+    },
+  });
 
   // Lista detalhada do mês (tabela). Demais agregados vêm do summary.
   const transactionsQ = useQuery({
@@ -207,12 +231,27 @@ function Dashboard() {
     if (a.goals_near_completion > 0)
       items.push({
         id: "goals-near",
-        message: `${a.goals_near_completion} meta(s) quase atingida(s)! 🎉`,
+        message: `${a.goals_near_completion} meta(s) quase atingida(s)`,
         actionLabel: "Ver Porquinhos",
         onAction: goSavings,
       });
     return items;
   }, [overview, navigate]);
+
+  const openInvoices = openInvoicesQ.data ?? [];
+  const nextOpenInvoice = useMemo(() => {
+    if (!openInvoices.length) return null;
+    return [...openInvoices].sort((a, b) => a.due_date.localeCompare(b.due_date))[0];
+  }, [openInvoices]);
+  const openInvoicesTotal = useMemo(
+    () => openInvoices.reduce((sum, i) => sum + Number(i.total || 0), 0),
+    [openInvoices],
+  );
+  const cardNameById = useMemo(
+    () => new Map(paymentMethods.map((p) => [p.id, p.name])),
+    [paymentMethods],
+  );
+  const totalDebts = (overview?.total_physical_debt ?? 0) + (overview?.total_legal_debt ?? 0);
 
   function prevMonth() {
     setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1));
@@ -223,6 +262,7 @@ function Dashboard() {
   function onNewTransaction() {
     setModalOpen(true);
   }
+
   return (
     <>
       <Header
@@ -231,94 +271,147 @@ function Dashboard() {
         onNextMonth={nextMonth}
       />
       <PageShell>
-
-        <div className="flex justify-center items-center gap-2">
-          <h1 className="font-display text-xl font-bold uppercase">📊 Dashboard</h1>
-          <button onClick={onNewTransaction} className="brut-btn-primary text-sm">
-            + Nova Transação
-          </button>
-        </div>
         {/* Alert Banner */}
         {alertItems.length > 0 && <AlertBanner items={alertItems} />}
 
-        {/* Metrics Grid */}
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          <MetricCard label="Gasto total do mês" value={totalMonth} accent="yellow" />
-          {creditCardTotals.map((c) => (
-            <MetricCard key={c.id} label={`Fatura · ${c.name}`} value={c.total} accent="red" />
-          ))}
-          <MetricCard
-            label="Assinaturas do mês"
-            value={subscriptionsTotal}
-            sub={`${subscriptions.length} ativa(s)`}
-          />
-          {overview && (
-            <>
-              <MetricCard
-                label="Receitas do Mês"
-                value={overview.monthly_income}
-                accent="yellow"
-                sub={`Saldo disponível: ${fmtBRL(overview.available_balance)}`}
-              />
-              <MetricCard
-                label="🐷 Total em Porquinhos"
-                value={overview.total_saved_in_goals}
-                accent="yellow"
-              />
-              <MetricCard
-                label="Dívidas c/ Pessoas"
-                value={overview.total_physical_debt}
-                accent={overview.total_physical_debt > 0 ? "red" : undefined}
-              />
-              <MetricCard
-                label="Dívidas c/ Instituições"
-                value={overview.total_legal_debt}
-                accent={overview.total_legal_debt > 0 ? "red" : undefined}
-              />
-            </>
-          )}
-          {overview && (
-            <>
-              <MetricCard
-                label="Disponível"
-                value={overview.disponivel ?? 0}
-                accent={(overview.disponivel ?? 0) < 0 ? "red" : undefined}
-                sub={(overview.disponivel ?? 0) < 0 ? "faltou" : undefined}
-              />
-              <MetricCard
-                label="🐷 Disponível fixo"
-                value={overview.disponivel_fixo ?? 0}
-                accent="yellow"
-              />
-              <MetricCard
-                label="Disponível total"
-                value={overview.disponivel_total ?? 0}
-                accent="yellow"
-              />
-              <MetricCard
-                label="Receita total"
-                value={overview.receita_total ?? 0}
-                accent="yellow"
-              />
-              <MetricCard label={`Sobra de ${prevLabel}`} value={overview.sobra_anterior ?? 0} />
-            </>
-          )}
-        </div>
+        {/* Hero: Saldo Disponível + CTA Principal */}
+        {overviewQ.isLoading ? (
+          <div className="space-y-3">
+            <div className="brut-skeleton h-28 w-full" />
+            <div className="brut-skeleton h-12 w-full" />
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <section className="brut-hero p-4 md:p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="font-display text-xs font-bold uppercase tracking-wider text-text-muted">
+                    Saldo disponível
+                  </div>
+                  <div
+                    className={`money mt-1 text-3xl md:text-4xl font-bold leading-none ${
+                      (overview?.disponivel ?? 0) < 0 ? "text-accent-red" : "text-text-primary"
+                    }`}
+                  >
+                    {fmtBRL(overview?.disponivel ?? 0)}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onNewTransaction}
+                  className="hidden md:inline-flex items-center brut-btn-primary text-xs"
+                >
+                  + Novo lançamento
+                </button>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-text-muted border-t border-border-brut/30 pt-2.5">
+                <span>
+                  Sobra de {prevLabel}:{" "}
+                  <strong className="money text-text-primary">
+                    {fmtBRL(overview?.sobra_anterior ?? 0)}
+                  </strong>
+                </span>
+                <span>
+                  Receitas:{" "}
+                  <strong className="money text-text-primary">
+                    {fmtBRL(overview?.receita_total ?? 0)}
+                  </strong>
+                </span>
+                <span>
+                  Em porquinhos:{" "}
+                  <strong className="money text-text-primary">
+                    {fmtBRL(overview?.total_saved_in_goals ?? 0)}
+                  </strong>
+                </span>
+              </div>
+            </section>
 
-        {/* Net Worth Card */}
-        {overview && (
-          <div className="grid grid-cols-2 gap-4">
-            <NetWorthCard
-              value={overview.net_worth}
-              totalSaved={overview.total_saved_in_goals}
-              totalPhysicalDebt={overview.total_physical_debt}
-              totalLegalDebt={overview.total_legal_debt}
-            />
+            {/* CTA principal full-width no mobile */}
+            <button
+              type="button"
+              onClick={onNewTransaction}
+              className="md:hidden w-full brut-btn-primary text-sm"
+            >
+              + Novo lançamento
+            </button>
           </div>
         )}
 
+        {/* KPIs essenciais (2 colunas no mobile, 4 no desktop) */}
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+          <MetricCard
+            label="Gasto do mês"
+            value={totalMonth}
+            sub="Competência de vencimento"
+          />
+          <MetricCard
+            label="Faturas abertas"
+            value={openInvoicesTotal}
+            sub={
+              nextOpenInvoice
+                ? `Próx. vence ${fmtShortDate(nextOpenInvoice.due_date)}`
+                : "Nenhuma em aberto"
+            }
+          />
+          <MetricCard
+            label="Assinaturas"
+            value={subscriptionsTotal}
+            sub={`${subscriptions.length} ativa(s)`}
+          />
+          <MetricCard
+            label="Dívidas ativas"
+            value={totalDebts}
+            accent={totalDebts > 0 ? "red" : "default"}
+            sub={totalDebts > 0 ? "Físicas + instituições" : "Tudo quitado"}
+          />
+        </div>
+
+        {/* Próxima fatura em aberto com pagamento rápido */}
+        {nextOpenInvoice && (
+          <section className="brut-card p-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-display text-xs font-bold uppercase tracking-wider text-text-muted">
+                Próxima fatura
+              </span>
+              <Link
+                to="/invoices"
+                className="font-display text-xs font-bold uppercase underline text-text-primary"
+              >
+                Ver todas
+              </Link>
+            </div>
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="font-display text-sm font-bold">
+                  {cardNameById.get(nextOpenInvoice.payment_method_id) ??
+                    nextOpenInvoice.payment_method_name ??
+                    "Cartão"}{" "}
+                  · {nextOpenInvoice.ref_month}
+                </div>
+                <div className="text-xs text-text-muted mt-0.5">
+                  Fecha {fmtShortDate(nextOpenInvoice.closing_date)} · Vence{" "}
+                  {fmtShortDate(nextOpenInvoice.due_date)}
+                </div>
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
+                <span className="money text-base font-bold whitespace-nowrap">
+                  {fmtBRL(nextOpenInvoice.total)}
+                </span>
+                <button
+                  type="button"
+                  disabled={payInvoiceMut.isPending}
+                  onClick={() => payInvoiceMut.mutate(nextOpenInvoice.id)}
+                  className="brut-btn-primary !min-h-[36px] !px-3 !py-1.5 text-xs disabled:opacity-60"
+                >
+                  Pagar
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* Charts */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <Section title="Gastos por categoria">
             <CategoryPie data={categoryData} />
           </Section>
@@ -327,9 +420,19 @@ function Dashboard() {
           </Section>
         </div>
 
+        {/* Patrimônio */}
+        {overview && (
+          <NetWorthCard
+            value={overview.net_worth}
+            totalSaved={overview.total_saved_in_goals}
+            totalPhysicalDebt={overview.total_physical_debt}
+            totalLegalDebt={overview.total_legal_debt}
+          />
+        )}
+
         {/* Cash Flow Forecast */}
         {overview?.cash_flow_projection && overview.cash_flow_projection.length > 0 && (
-          <Section title="Fluxo de Caixa Projetado — próximos 3 meses">
+          <Section title="Fluxo de caixa projetado — próximos 3 meses">
             <ForecastChart data={overview.cash_flow_projection} />
           </Section>
         )}
@@ -347,7 +450,7 @@ function Dashboard() {
         <Section title="Assinaturas do mês">
           <SubscriptionsList items={subscriptions} />
         </Section>
-        <Section title="Todas as transações do mês">
+        <Section title="Transações do mês">
           <TransactionsList items={transactions} />
         </Section>
       </PageShell>

@@ -11,6 +11,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { applyTheme, getStoredTheme } from "../lib/theme";
 
 function NotFoundComponent() {
   return (
@@ -66,12 +67,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lupa Finanças— Controle Brutalista" },
-      { name: "description", content: "Controle financeiro pessoal com identidade neo-brutalista." },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { title: "Lupa Finanças" },
+      { name: "description", content: "Controle financeiro pessoal offline." },
       // PWA / iOS
       { name: "theme-color", content: "#0D0D0D" },
-      { name: "color-scheme", content: "dark" },
+      { name: "color-scheme", content: "dark light" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
@@ -98,9 +99,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" data-theme="dark">
       <head>
         <HeadContent />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem("app_theme");if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="light"?"#F4F1EA":"#0D0D0D");}}catch(e){}})();`,
+          }}
+        />
       </head>
       <body>
         {children}
@@ -112,6 +118,9 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(() => {
+    applyTheme(getStoredTheme());
+  }, []);
   return (
     <QueryClientProvider client={queryClient}>
       <Outlet />

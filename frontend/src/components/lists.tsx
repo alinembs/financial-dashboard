@@ -14,7 +14,7 @@ export function InstallmentsList({ items }: { items: InstallmentGroup[] }) {
     },
   });
 
-  if (!items.length) return <Empty label="// sem parcelamentos ativos" />;
+  if (!items.length) return <Empty label="Sem parcelamentos ativos." />;
 
   return (
     <ul className="divide-y-[1px] divide-border-brut/40">
@@ -39,7 +39,7 @@ export function InstallmentsList({ items }: { items: InstallmentGroup[] }) {
 }
 
 export function SubscriptionsList({ items }: { items: Transaction[] }) {
-  if (!items.length) return <Empty label="// sem assinaturas no mês" />;
+  if (!items.length) return <Empty label="Sem assinaturas neste mês." />;
   return (
     <ul className="divide-y-[1px] divide-border-brut/40">
       {items.map((t) => (
@@ -73,7 +73,7 @@ export function TransactionsList({ items }: { items: Transaction[] }) {
     },
   });
 
-  if (!items.length) return <Empty label="// nenhuma transação no mês" />;
+  if (!items.length) return <Empty label="Nenhuma transação neste mês." />;
   return (
     <ul className="divide-y-[1px] divide-border-brut/40">
       {items.map((t) => (

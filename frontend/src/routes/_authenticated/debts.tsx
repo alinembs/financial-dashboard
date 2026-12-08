@@ -758,7 +758,7 @@ function DebtsPage() {
       <Header />
       <PageShell>
         <div className="flex justify-center items-center gap-2">
-          <h1 className="font-display font-bold text-xl uppercase tracking-tight">💳 Dívidas</h1>
+          <h1 className="font-display font-bold text-xl uppercase tracking-tight">Dívidas</h1>
           <div className="flex items-center gap-2">
             {tab === "physical" ? (
               <button className="brut-btn-primary text-sm py-2" onClick={() => setNewPhysOpen(true)}>

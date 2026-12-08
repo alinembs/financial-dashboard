@@ -237,7 +237,7 @@ function SavingsPage() {
   return (
     <>
       <div className="border-b-2 border-border-brut px-4 py-4 flex items-center justify-between sticky top-0 bg-bg-base z-30">
-        <h1 className="font-display font-bold text-xl uppercase tracking-tight">🐷 Porquinhos</h1>
+        <h1 className="font-display font-bold text-xl uppercase tracking-tight">Porquinhos</h1>
         <div className="flex items-center gap-2">
           <button
             className="brut-btn-secondary text-xs"

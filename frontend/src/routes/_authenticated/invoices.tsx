@@ -94,8 +94,8 @@ function InvoicesPage() {
       <PageShell>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="font-display text-xl font-bold uppercase">🧾 Faturas de Cartão</h1>
-            <p className="font-mono text-xs text-text-muted mt-1">
+            <h1 className="font-display text-xl font-bold uppercase">Faturas de Cartão</h1>
+            <p className="text-sm text-text-muted mt-0.5">
               Compras entram pelo dia de fechamento e contam no mês do vencimento.
             </p>
           </div>
@@ -142,9 +142,9 @@ function InvoicesPage() {
             ))}
           </div>
 
-          <div className="ml-auto font-mono text-xs">
+          <div className="ml-auto text-xs">
             <span className="text-text-muted">Em aberto: </span>
-            <span className="font-bold text-accent-yellow">{formatBRL(totalOpen)}</span>
+            <span className="money font-bold text-text-primary">{formatBRL(totalOpen)}</span>
           </div>
         </section>
 
@@ -158,11 +158,14 @@ function InvoicesPage() {
             </Link>
           </section>
         ) : isLoading ? (
-          <p className="font-mono text-xs text-text-muted">carregando faturas…</p>
+          <div className="space-y-3">
+            <div className="brut-skeleton h-20 w-full" />
+            <div className="brut-skeleton h-20 w-full" />
+          </div>
         ) : invoices.length === 0 ? (
           <section className="brut-card p-6 text-center">
-            <p className="font-mono text-sm text-text-muted">
-              // nenhuma fatura encontrada para este filtro
+            <p className="text-sm text-text-muted">
+              Nenhuma fatura encontrada para este filtro.
             </p>
           </section>
         ) : (
@@ -184,28 +187,29 @@ function InvoicesPage() {
                         <span className="text-text-muted">·</span>
                         <span>Fatura de {formatRefMonth(inv.ref_month)}</span>
                         {inv.is_paid ? (
-                          <span className="border border-[#10B981] bg-[#10B981]/15 px-2 py-0.5 font-mono text-[10px] text-[#10B981]">
+                          <span className="border border-accent-ok bg-accent-ok/15 px-2 py-0.5 font-display text-[10px] font-bold text-accent-ok">
                             PAGA
                           </span>
                         ) : isOverdue ? (
-                          <span className="border border-accent-red bg-accent-red/15 px-2 py-0.5 font-mono text-[10px] text-accent-red">
+                          <span className="border border-accent-red bg-accent-red/15 px-2 py-0.5 font-display text-[10px] font-bold text-accent-red">
                             VENCIDA
                           </span>
                         ) : (
-                          <span className="border border-accent-yellow bg-accent-yellow/15 px-2 py-0.5 font-mono text-[10px] text-accent-yellow">
+                          <span className="border border-border-brut bg-accent-yellow px-2 py-0.5 font-display text-[10px] font-bold text-accent-yellow-fg">
                             EM ABERTO
                           </span>
                         )}
                       </div>
-                      <div className="font-mono text-xs text-text-muted mt-0.5">
-                        Fecha {formatDateBr(inv.closing_date)} · Vence {formatDateBr(inv.due_date)} ·{" "}
+                      <div className="text-xs text-text-muted mt-0.5">
+                        Fecha <span className="money">{formatDateBr(inv.closing_date)}</span> · Vence{" "}
+                        <span className="money">{formatDateBr(inv.due_date)}</span> ·{" "}
                         {inv.transaction_count}{" "}
                         {inv.transaction_count === 1 ? "lançamento" : "lançamentos"}
                       </div>
                     </div>
 
                     <div className="ml-auto flex flex-wrap items-center gap-3">
-                      <div className="font-mono text-lg font-bold">{formatBRL(inv.total)}</div>
+                      <div className="money text-lg font-bold whitespace-nowrap">{formatBRL(inv.total)}</div>
                       <button
                         type="button"
                         onClick={() => setExpandedId(isExpanded ? null : inv.id)}
@@ -253,14 +257,14 @@ function InvoiceTransactions({ invoiceId }: { invoiceId: string }) {
   });
 
   if (isLoading) {
-    return <p className="font-mono text-xs text-text-muted pt-2">carregando lançamentos…</p>;
+    return <div className="brut-skeleton h-12 w-full mt-2" />;
   }
 
   const txs = data?.transactions ?? [];
   if (!txs.length) {
     return (
-      <p className="font-mono text-xs text-text-muted border-t border-border-brut/40 pt-3">
-        // nenhum lançamento nesta fatura
+      <p className="text-xs text-text-muted border-t border-border-brut/40 pt-3">
+        Nenhum lançamento nesta fatura.
       </p>
     );
   }
@@ -268,15 +272,15 @@ function InvoiceTransactions({ invoiceId }: { invoiceId: string }) {
   return (
     <ul className="border-t-2 border-border-brut/60 pt-3 divide-y divide-border-brut/30">
       {txs.map((t) => (
-        <li key={t.id} className="flex items-center justify-between gap-3 py-2 font-mono text-xs">
+        <li key={t.id} className="flex items-center justify-between gap-3 py-2 text-xs">
           <div className="min-w-0">
-            <span className="text-text-muted mr-2">{formatDateBr(t.date)}</span>
-            <span className="font-bold">{t.description}</span>
+            <span className="money text-text-muted mr-2">{formatDateBr(t.date)}</span>
+            <span className="font-semibold">{t.description}</span>
             {t.category_name && (
-              <span className="ml-2 text-text-muted">[{t.category_name}]</span>
+              <span className="ml-2 text-text-muted">({t.category_name})</span>
             )}
           </div>
-          <div className="font-bold shrink-0">{formatBRL(t.amount)}</div>
+          <div className="money font-bold shrink-0">{formatBRL(t.amount)}</div>
         </li>
       ))}
     </ul>

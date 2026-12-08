@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import { db } from "@/data/db";
 import { exportBackup, importBackup } from "@/data/backup";
 import { todayLocal } from "@/domain/shared";
+import { useAppTheme, type AppTheme } from "@/lib/theme";
 import { Header, PageShell } from "@/components/Header";
 import type { Transaction } from "@/types";
 
@@ -17,11 +18,11 @@ const LAST_BACKUP_KEY = "last_backup_at";
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="brut-card p-5">
-      <h2 className="font-display text-sm font-bold uppercase tracking-wider text-text-muted">
+    <section className="brut-card p-4 md:p-5">
+      <h2 className="font-display text-xs font-bold uppercase tracking-wider text-text-muted">
         {title}
       </h2>
-      <div className="mt-4 space-y-3">{children}</div>
+      <div className="mt-3.5 space-y-3">{children}</div>
     </section>
   );
 }
@@ -31,14 +32,87 @@ function SettingsPage() {
     <>
       <Header />
       <PageShell>
-        <div className="flex justify-center">
-          <h1 className="font-display text-xl font-bold uppercase">⚙️ Configurações</h1>
+        <div>
+          <h1 className="font-display text-xl font-bold uppercase">Ajustes</h1>
+          <p className="text-sm text-text-muted mt-0.5">
+            Aparência, backup offline e exportação dos seus dados.
+          </p>
         </div>
+        <ThemeCard />
         <BackupCard />
         <DataCard />
         <AboutCard />
       </PageShell>
     </>
+  );
+}
+
+/* ─── Aparência (Dark Refinado / Claro Papel) ────────────────── */
+function ThemeCard() {
+  const [theme, setTheme] = useAppTheme();
+
+  const options: Array<{
+    value: AppTheme;
+    label: string;
+    desc: string;
+    swatches: string[];
+  }> = [
+    {
+      value: "dark",
+      label: "Dark Refinado",
+      desc: "Fundo #0D0D0D, bordas claras e destaque amarelo.",
+      swatches: ["#0D0D0D", "#181818", "#F0F0F0", "#F5D800"],
+    },
+    {
+      value: "light",
+      label: "Claro / Papel",
+      desc: "Fundo papel #F4F1EA, tinta #111111. Ideal sob luz do dia.",
+      swatches: ["#F4F1EA", "#FFFFFF", "#111111", "#F5D800"],
+    },
+  ];
+
+  return (
+    <Card title="Aparência">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {options.map((opt) => {
+          const active = theme === opt.value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => setTheme(opt.value)}
+              className={[
+                "text-left p-3.5 border-2 border-border-brut transition-all",
+                active
+                  ? "bg-accent-yellow text-accent-yellow-fg brut-shadow"
+                  : "bg-bg-base text-text-primary",
+              ].join(" ")}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-display text-sm font-bold uppercase">{opt.label}</span>
+                <span className="flex gap-1">
+                  {opt.swatches.map((hex) => (
+                    <span
+                      key={hex}
+                      className="inline-block h-3.5 w-3.5 border border-border-brut"
+                      style={{ backgroundColor: hex }}
+                    />
+                  ))}
+                </span>
+              </div>
+              <p
+                className={[
+                  "mt-1.5 text-xs",
+                  active ? "text-accent-yellow-fg/85" : "text-text-muted",
+                ].join(" ")}
+              >
+                {opt.desc}
+              </p>
+            </button>
+          );
+        })}
+      </div>
+    </Card>
   );
 }
 
@@ -75,7 +149,7 @@ function BackupCard() {
       const now = new Date().toISOString();
       localStorage.setItem(LAST_BACKUP_KEY, now);
       setLastBackup(now);
-      setFeedback({ ok: true, text: "Backup JSON exportado! Guarde este arquivo em local seguro." });
+      setFeedback({ ok: true, text: "Backup JSON exportado. Guarde o arquivo em local seguro." });
     } catch (err) {
       setFeedback({
         ok: false,
@@ -125,30 +199,28 @@ function BackupCard() {
   }
 
   return (
-    <Card title="Backup e restauração (Offline)">
-      <p className="font-mono text-xs text-text-muted">
-        Seus dados ficam salvos apenas neste aparelho (IndexedDB). Faça backup regularmente para não perder nada se trocar de celular ou limpar o navegador.
+    <Card title="Backup e restauração">
+      <p className="text-sm text-text-muted">
+        Seus dados ficam salvos apenas neste aparelho (IndexedDB). Exporte um backup regularmente para não perder nada ao trocar de celular.
       </p>
 
       {showWarning && (
-        <div className="border-2 border-accent-yellow bg-accent-yellow/10 px-3 py-2 font-mono text-xs text-accent-yellow">
+        <div className="border-2 border-border-brut bg-accent-yellow/15 px-3 py-2 text-xs font-medium text-text-primary">
           {lastBackup
-            ? `⚠ Último backup há ${daysSinceBackup} dias. Recomendamos exportar um novo backup.`
-            : "⚠ Você ainda não fez nenhum backup neste dispositivo."}
+            ? `Último backup há ${daysSinceBackup} dias. Recomendamos exportar um novo arquivo.`
+            : "Nenhum backup exportado ainda neste dispositivo."}
         </div>
       )}
 
       {lastBackup && !showWarning && (
-        <p className="font-mono text-xs text-[#10B981]">
-          ✓ Último backup em {new Date(lastBackup).toLocaleString("pt-BR")}
+        <p className="text-xs font-medium text-accent-ok">
+          Último backup em{" "}
+          <span className="money">{new Date(lastBackup).toLocaleString("pt-BR")}</span>
         </p>
       )}
 
       {feedback && (
-        <p
-          className="font-mono text-xs"
-          style={{ color: feedback.ok ? "#10B981" : "#FF3B3B" }}
-        >
+        <p className={`text-xs font-medium ${feedback.ok ? "text-accent-ok" : "text-accent-red"}`}>
           {feedback.text}
         </p>
       )}
@@ -158,18 +230,18 @@ function BackupCard() {
           type="button"
           onClick={handleExportJson}
           disabled={busy}
-          className="brut-btn-primary text-sm disabled:opacity-60"
+          className="brut-btn-primary text-xs disabled:opacity-60"
         >
-          {busy ? "Processando…" : "⬇ Exportar backup (JSON)"}
+          {busy ? "Processando…" : "Exportar backup (JSON)"}
         </button>
 
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
           disabled={busy}
-          className="brut-btn-secondary text-sm disabled:opacity-60"
+          className="brut-btn-secondary text-xs disabled:opacity-60"
         >
-          ⬆ Restaurar backup (JSON)
+          Restaurar backup (JSON)
         </button>
 
         <input
@@ -214,7 +286,7 @@ function DataCard() {
       a.click();
       URL.revokeObjectURL(url);
     } catch {
-      setError("Falha ao exportar. Tente de novo.");
+      setError("Falha ao exportar. Tente novamente.");
     } finally {
       setBusy(false);
     }
@@ -222,20 +294,16 @@ function DataCard() {
 
   return (
     <Card title="Exportar planilha">
-      <p className="font-mono text-xs text-text-muted">
-        Baixe todas as suas transações em CSV (abre no Excel).
+      <p className="text-sm text-text-muted">
+        Baixe todas as suas transações em CSV para abrir no Excel ou Google Sheets.
       </p>
-      {error && (
-        <p className="font-mono text-xs" style={{ color: "#FF3B3B" }}>
-          {error}
-        </p>
-      )}
+      {error && <p className="text-xs font-medium text-accent-red">{error}</p>}
       <button
         onClick={exportCsv}
         disabled={busy}
-        className="brut-btn-secondary text-sm disabled:opacity-60"
+        className="brut-btn-secondary text-xs disabled:opacity-60"
       >
-        {busy ? "Exportando…" : "⬇ Exportar transações (CSV)"}
+        {busy ? "Exportando…" : "Exportar transações (CSV)"}
       </button>
     </Card>
   );
@@ -245,10 +313,10 @@ function DataCard() {
 function AboutCard() {
   return (
     <Card title="Sobre">
-      <dl className="space-y-2 font-mono text-xs">
+      <dl className="space-y-2 text-xs">
         <div className="flex justify-between gap-4">
-          <dt className="text-text-muted">Modo</dt>
-          <dd className="font-bold text-right">PWA 100% Offline (IndexedDB local)</dd>
+          <dt className="text-text-muted">Armazenamento</dt>
+          <dd className="font-semibold text-right">100% Offline (IndexedDB local)</dd>
         </div>
         <div className="flex justify-between gap-4">
           <dt className="text-text-muted">Competência de cartão</dt>

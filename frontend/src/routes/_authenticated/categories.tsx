@@ -24,8 +24,8 @@ function ManagePage() {
     <>
       <Header />
       <PageShell>
-        <div className="flex justify-center">
-          <h1 className="font-display text-xl font-bold uppercase"> 📋 Gerenciar</h1>
+        <div>
+          <h1 className="font-display text-xl font-bold uppercase">Cartões e Categorias</h1>
         </div>
 
         <CategoriesPanel />
@@ -70,7 +70,7 @@ function CategoriesPanel() {
         {items.map((c) => (
           <CategoryRow key={c.id} item={c} onSave={update.mutate} onDelete={() => remove.mutate(c.id)} />
         ))}
-        {!items.length && <li className="py-4 font-mono text-xs text-text-muted">// nada por aqui ainda</li>}
+        {!items.length && <li className="py-4 text-xs text-text-muted">Nenhum item cadastrado ainda.</li>}
       </ul>
 
       <form
@@ -215,7 +215,7 @@ function PaymentMethodsPanel() {
         {items.map((p) => (
           <PaymentRow key={p.id} item={p} onSave={update.mutate} onDelete={() => remove.mutate(p.id)} />
         ))}
-        {!items.length && <li className="py-4 font-mono text-xs text-text-muted">// nada por aqui ainda</li>}
+        {!items.length && <li className="py-4 text-xs text-text-muted">Nenhum item cadastrado ainda.</li>}
       </ul>
 
       <form

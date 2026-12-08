@@ -4,9 +4,13 @@
 @theme inline {
   --color-bg-base: var(--bg-base);
   --color-bg-card: var(--bg-card);
+  --color-bg-track: var(--bg-track);
   --color-border-brut: var(--border-brut);
+  --color-shadow-brut: var(--shadow-brut);
   --color-accent-yellow: var(--accent-yellow);
+  --color-accent-yellow-fg: var(--accent-yellow-fg);
   --color-accent-red: var(--accent-red);
+  --color-accent-ok: var(--accent-ok);
   --color-accent-blue: var(--accent-blue);
   --color-text-primary: var(--text-primary);
   --color-text-muted: var(--text-muted);
@@ -16,26 +20,52 @@
   --color-card: var(--bg-card);
   --color-card-foreground: var(--text-primary);
   --color-primary: var(--accent-yellow);
-  --color-primary-foreground: #0D0D0D;
+  --color-primary-foreground: var(--accent-yellow-fg);
   --color-border: var(--border-brut);
   --color-muted: var(--bg-card);
   --color-muted-foreground: var(--text-muted);
   --color-destructive: var(--accent-red);
 
-  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-display: "Space Grotesk", system-ui, -apple-system, sans-serif;
+  --font-sans: "Space Grotesk", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
-:root {
+/* ── Paleta 1: Neobrutalism Dark Refinado (padrão) ───────────────────────── */
+:root,
+[data-theme="dark"] {
   --bg-base: #0D0D0D;
-  --bg-card: #1A1A1A;
+  --bg-card: #181818;
+  --bg-track: #262626;
   --border-brut: #F0F0F0;
+  --shadow-brut: #F0F0F0;
   --accent-yellow: #F5D800;
-  --accent-red: #FF3B3B;
-  --accent-blue: #3B82F6;
+  --accent-yellow-fg: #0D0D0D;
+  --accent-red: #FF4D4D;
+  --accent-ok: #22C55E;
+  --accent-blue: #60A5FA;
   --text-primary: #F0F0F0;
-  --text-muted: #777777;
+  --text-muted: #A8A8A8;
   --radius: 0px;
+  color-scheme: dark;
+}
+
+/* ── Paleta 2: Neobrutalism Claro / Papel ────────────────────────────────── */
+[data-theme="light"] {
+  --bg-base: #F4F1EA;
+  --bg-card: #FFFFFF;
+  --bg-track: #E5E0D5;
+  --border-brut: #111111;
+  --shadow-brut: #111111;
+  --accent-yellow: #F5D800;
+  --accent-yellow-fg: #111111;
+  --accent-red: #DC2626;
+  --accent-ok: #15803D;
+  --accent-blue: #2563EB;
+  --text-primary: #111111;
+  --text-muted: #525252;
+  --radius: 0px;
+  color-scheme: light;
 }
 
 @layer base {
@@ -43,106 +73,170 @@
     border-color: var(--border-brut);
   }
 
-  html, body {
+  html,
+  body {
     background-color: var(--bg-base);
     color: var(--text-primary);
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     font-family: var(--font-display);
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    &:focus-visible {
+      outline: 2px solid var(--accent-yellow);
+      outline-offset: 2px;
+    }
   }
 }
 
 @utility brut-shadow {
-  box-shadow: 3px 3px 0 var(--border-brut);
+  box-shadow: 2px 2px 0 var(--shadow-brut);
+}
+@utility brut-shadow-lg {
+  box-shadow: 4px 4px 0 var(--shadow-brut);
 }
 @utility brut-shadow-hover {
-  box-shadow: 6px 6px 0 var(--accent-yellow);
+  box-shadow: 4px 4px 0 var(--accent-yellow);
 }
 @utility brut-shadow-dark {
-  box-shadow: 3px 3px 0 #0D0D0D;
+  box-shadow: 3px 3px 0 var(--shadow-brut);
 }
+
 @utility brut-card {
   background-color: var(--bg-card);
   border: 2px solid var(--border-brut);
-  box-shadow: 3px 3px 0 var(--border-brut);
+  box-shadow: 2px 2px 0 var(--shadow-brut);
   transition: box-shadow 120ms ease, transform 120ms ease;
 }
+
+@utility brut-hero {
+  background-color: var(--bg-card);
+  border: 2px solid var(--border-brut);
+  box-shadow: 4px 4px 0 var(--shadow-brut);
+}
+
 @utility brut-card-hover {
-  &:hover {
-    box-shadow: 6px 6px 0 var(--accent-yellow);
-    transform: translate(-2px, -2px);
+  @media (hover: hover) {
+    &:hover {
+      box-shadow: 4px 4px 0 var(--accent-yellow);
+      transform: translate(-1px, -1px);
+    }
   }
 }
+
 @utility brut-input {
   background-color: var(--bg-base);
   border: 2px solid var(--border-brut);
   color: var(--text-primary);
   padding: 0.625rem 0.75rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  min-height: 44px;
   width: 100%;
   &:focus {
     outline: 2px solid var(--accent-yellow);
     outline-offset: 2px;
   }
 }
+
 @utility brut-btn-primary {
   background-color: var(--accent-yellow);
-  color: #0D0D0D;
-  border: 2px solid #0D0D0D;
-  box-shadow: 3px 3px 0 #0D0D0D;
+  color: var(--accent-yellow-fg);
+  border: 2px solid var(--border-brut);
+  box-shadow: 3px 3px 0 var(--shadow-brut);
   padding: 0.625rem 1rem;
+  min-height: 44px;
   font-family: var(--font-display);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  transition: transform 120ms ease, box-shadow 120ms ease;
-  &:hover {
-    transform: translate(-2px, -2px);
-    box-shadow: 6px 6px 0 #0D0D0D;
+  cursor: pointer;
+  transition: transform 100ms ease, box-shadow 100ms ease;
+  @media (hover: hover) {
+    &:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0 var(--shadow-brut);
+    }
   }
   &:active {
-    transform: translate(0, 0);
-    box-shadow: 1px 1px 0 #0D0D0D;
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--shadow-brut);
   }
 }
+
 @utility brut-btn-secondary {
   background-color: var(--bg-card);
   color: var(--text-primary);
   border: 2px solid var(--border-brut);
-  box-shadow: 3px 3px 0 var(--border-brut);
+  box-shadow: 2px 2px 0 var(--shadow-brut);
   padding: 0.625rem 1rem;
+  min-height: 44px;
   font-family: var(--font-display);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  transition: transform 120ms ease, box-shadow 120ms ease;
-  &:hover {
-    transform: translate(-2px, -2px);
-    box-shadow: 6px 6px 0 var(--accent-yellow);
+  cursor: pointer;
+  transition: transform 100ms ease, box-shadow 100ms ease;
+  @media (hover: hover) {
+    &:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0 var(--accent-yellow);
+    }
+  }
+  &:active {
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0 var(--shadow-brut);
   }
 }
+
 @utility brut-btn-destructive {
   background-color: transparent;
   color: var(--accent-red);
   border: 2px solid var(--accent-red);
   padding: 0.5rem 0.75rem;
+  min-height: 40px;
   font-family: var(--font-display);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  transition: background-color 120ms ease, color 120ms ease;
-  &:hover {
+  cursor: pointer;
+  transition: background-color 100ms ease, color 100ms ease;
+  &:hover,
+  &:active {
     background-color: var(--accent-red);
     color: var(--bg-base);
   }
 }
+
 @utility money {
   font-family: var(--font-mono);
-  font-weight: 500;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+@utility brut-skeleton {
+  background-color: var(--bg-track);
+  border: 2px solid var(--border-brut);
+  animation: brut-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes brut-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.9; }
 }

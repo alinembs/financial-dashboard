@@ -316,7 +316,7 @@ function IncomePage() {
       <div className="sticky top-0 z-40 border-b-2 border-border-brut bg-bg-base px-4 py-3 md:px-6">
         <div className="flex items-center justify-between gap-2">
           <h1 className="font-display font-bold text-base md:text-xl uppercase tracking-tight shrink-0">
-            💰 Receitas
+            Receitas
           </h1>
 
           <div className="flex items-center gap-1.5">
@@ -409,33 +409,34 @@ function IncomePage() {
           </ResponsiveContainer>
         </section>
 
-        {/* Pie chart by type */}
+        {/* Barras horizontais por tipo (sem rosca/arco-íris) */}
         {summary?.by_type && summary.by_type.length > 0 && (
-          <section className="brut-card p-5">
+          <section className="brut-card p-4 md:p-5">
             <h2 className="font-display font-bold uppercase text-xs text-text-muted mb-4">
               Receita por Tipo
             </h2>
-            <div className="flex items-center gap-6 flex-wrap">
-              <ResponsiveContainer width={180} height={180}>
-                <PieChart>
-                  <Pie data={summary.by_type} dataKey="total" nameKey="type" cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3}>
-                    {summary.by_type.map((_, i) => (
-                      <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip formatter={(v: number) => fmtBRL(v)} contentStyle={{ background: "#1A1A1A", border: "2px solid #F0F0F0", fontFamily: "IBM Plex Mono", fontSize: 11 }} />
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="space-y-2">
-                {summary.by_type.map((item, i) => (
-                  <div key={item.type} className="flex items-center gap-2">
-                    <span className="w-3 h-3 shrink-0" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
-                    <span className="font-mono text-xs text-text-muted capitalize">{item.type}</span>
-                    <span className="font-mono text-xs ml-auto">{toNum(item.percentage).toFixed(0)}%</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <ul className="space-y-3">
+              {summary.by_type.map((item) => {
+                const pct = Math.round(toNum(item.percentage));
+                return (
+                  <li key={item.type}>
+                    <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
+                      <span className="font-semibold capitalize">{item.type}</span>
+                      <span className="money text-xs">
+                        {fmtBRL(toNum(item.total))}{" "}
+                        <span className="text-text-muted">· {pct}%</span>
+                      </span>
+                    </div>
+                    <div className="h-2.5 w-full border-[1.5px] border-border-brut bg-bg-track">
+                      <div
+                        className="h-full bg-accent-yellow"
+                        style={{ width: `${Math.max(2, Math.min(100, pct))}%` }}
+                      />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           </section>
         )}
 

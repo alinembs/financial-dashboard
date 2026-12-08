@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import { formatMonth } from "@/lib/format";
-import { Sidebar } from "@/components/Sidebar";
+import { useAppTheme } from "@/lib/theme";
+import { IconMoon, IconSun } from "@/components/ui/Icons";
 
 interface HeaderProps {
   month?: Date;
@@ -10,68 +11,64 @@ interface HeaderProps {
 }
 
 export function Header({ month, onPrevMonth, onNextMonth }: HeaderProps) {
-  const navigate = useNavigate();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-
-  function setting() {
-    navigate({ to: "/settings" });
-  }
+  const [theme, , toggleTheme] = useAppTheme();
 
   return (
-    <>
-      <header className="sticky top-0 z-40 border-b-2 border-border-brut bg-bg-base">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 items-center md:flex-row md:items-center md:justify-between md:px-6">
+    <header className="sticky top-0 z-40 border-b-2 border-border-brut bg-bg-card">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 md:px-6 md:py-3.5">
+        {/* Marca */}
+        <Link
+          to="/dashboard"
+          className="font-display text-sm md:text-base font-bold uppercase tracking-tight shrink-0 flex items-center gap-1"
+        >
+          <span className="bg-accent-yellow text-accent-yellow-fg px-1.5 py-0.5">Lupa</span>
+          <span className="text-text-primary">Finanças</span>
+        </Link>
 
-          {/* Logo / Menu */}
-          <div className="flex items-center gap-4">
+        {/* Navegação de mês compacta */}
+        {month && onPrevMonth && onNextMonth && (
+          <div className="flex items-center gap-1.5">
             <button
-              onClick={() => setSidebarOpen(true)}
-              className="font-display text-xl font-bold uppercase tracking-tight cursor-pointer bg-transparent border-none p-0 hover:opacity-80 transition-opacity"
-              aria-label="Abrir menu de navegação"
+              type="button"
+              onClick={onPrevMonth}
+              className="flex h-8 w-8 items-center justify-center border-2 border-border-brut bg-bg-base font-display text-sm font-bold text-text-primary active:translate-x-[1px] active:translate-y-[1px]"
+              aria-label="Mês anterior"
             >
-              <span style={{ color: "#F5D800" }}>Lupa</span>
-              <span style={{ color: "#F0F0F0" }}>Finanças</span>
+              &lt;
             </button>
-          </div>
-
-          {/* Navegação de mês — só aparece se month e callbacks forem passados */}
-          {month && onPrevMonth && onNextMonth && (
-            <div className="flex items-center gap-2">
-              <button onClick={onPrevMonth} className="brut-btn-secondary !px-3 !py-2" aria-label="Mês anterior">
-                {"<"}
-              </button>
-              <div className="min-w-[180px] border-2 border-border-brut bg-bg-card px-4 py-2 text-center font-mono text-sm uppercase">
-                {formatMonth(month)}
-              </div>
-              <button onClick={onNextMonth} className="brut-btn-secondary !px-3 !py-2" aria-label="Próximo mês">
-                {">"}
-              </button>
+            <div className="min-w-[104px] sm:min-w-[140px] px-1.5 text-center font-mono text-xs font-semibold uppercase tracking-wide tabular-nums">
+              {formatMonth(month)}
             </div>
-          )}
-
-          <div className="flex items-center gap-2">
-            <button onClick={setting} className="brut-btn-secondary text-xs">
-              Configuração
+            <button
+              type="button"
+              onClick={onNextMonth}
+              className="flex h-8 w-8 items-center justify-center border-2 border-border-brut bg-bg-base font-display text-sm font-bold text-text-primary active:translate-x-[1px] active:translate-y-[1px]"
+              aria-label="Próximo mês"
+            >
+              &gt;
             </button>
           </div>
+        )}
 
-        </div>
-      </header>
-
-      {sidebarOpen && (
-        <div className="fixed inset-0 z-50">
-          <div
-            className="absolute inset-0 bg-black/60"
-            onClick={() => setSidebarOpen(false)}
-            aria-hidden
-          />
-          <Sidebar onClose={() => setSidebarOpen(false)} />
-        </div>
-      )}
-    </>
+        {/* Alternância rápida de tema (Escuro / Claro Papel) */}
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="flex h-9 w-9 shrink-0 items-center justify-center border-2 border-border-brut bg-bg-base text-text-primary active:translate-x-[1px] active:translate-y-[1px]"
+          aria-label={theme === "dark" ? "Mudar para tema claro" : "Mudar para tema escuro"}
+          title={theme === "dark" ? "Tema claro (papel)" : "Tema escuro"}
+        >
+          {theme === "dark" ? <IconSun size={16} /> : <IconMoon size={16} />}
+        </button>
+      </div>
+    </header>
   );
 }
 
 export function PageShell({ children }: { children: ReactNode }) {
-  return <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 md:px-6 md:py-8">{children}</div>;
+  return (
+    <div className="mx-auto max-w-6xl space-y-5 px-3.5 py-4 md:px-6 md:py-7">
+      {children}
+    </div>
+  );
 }

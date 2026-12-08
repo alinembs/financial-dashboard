@@ -1,57 +1,50 @@
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import { formatBRL } from "@/lib/format";
 
 interface Datum {
   name: string;
   value: number;
-  color: string;
+  color?: string;
 }
 
+/**
+ * Barras horizontais ordenadas (estilo Neobrutalism: 1 cor de destaque,
+ * sem rosca/arco-íris, valores e percentuais alinhados em tabular-nums).
+ */
 export function CategoryPie({ data }: { data: Datum[] }) {
   if (!data.length) {
-    return <div className="p-8 text-center font-mono text-sm text-text-muted">// sem dados de categoria</div>;
-  }
-  return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-      <div style={{ width: '100%', height: 300 }}>
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={data}
-              dataKey="value"
-              nameKey="name"
-              innerRadius={50}
-              outerRadius={90}
-              stroke="#F0F0F0"
-              strokeWidth={2}
-            >
-              {data.map((d, i) => (
-                <Cell key={i} fill={d.color} />
-              ))}
-            </Pie>
-            <Tooltip
-              contentStyle={{
-                backgroundColor: "#1A1A1A",
-                border: "2px solid #F0F0F0",
-                borderRadius: 0,
-                fontFamily: "IBM Plex Mono",
-              }}
-              formatter={(value) => formatBRL(Number(value))}
-            />
-          </PieChart>
-        </ResponsiveContainer>
+    return (
+      <div className="py-6 text-center text-sm text-text-muted">
+        Nenhum gasto categorizado neste mês.
       </div>
-      <ul className="space-y-2">
-        {data.map((d) => (
-          <li key={d.name} className="flex items-center justify-between border-b border-border-brut/30 pb-2">
-            <span className="flex items-center gap-2">
-              <span className="inline-block h-3 w-3 border border-border-brut" style={{ backgroundColor: d.color }} />
-              <span className="font-mono text-sm">{d.name}</span>
-            </span>
-            <span className="money text-sm">{formatBRL(d.value)}</span>
+    );
+  }
+
+  const total = data.reduce((sum, d) => sum + Math.max(0, Number(d.value) || 0), 0);
+  const sorted = [...data].sort((a, b) => b.value - a.value);
+
+  return (
+    <ul className="space-y-3.5">
+      {sorted.map((d) => {
+        const pct = total > 0 ? Math.round((d.value / total) * 100) : 0;
+        const width = total > 0 ? Math.max(2, Math.min(100, (d.value / total) * 100)) : 0;
+        return (
+          <li key={d.name}>
+            <div className="mb-1.5 flex items-baseline justify-between gap-2 text-sm">
+              <span className="font-semibold text-text-primary truncate">{d.name}</span>
+              <span className="money shrink-0 text-xs text-text-primary">
+                {formatBRL(d.value)}{" "}
+                <span className="text-text-muted">· {pct}%</span>
+              </span>
+            </div>
+            <div className="h-2.5 w-full border-[1.5px] border-border-brut bg-bg-track">
+              <div
+                className="h-full bg-accent-yellow transition-[width] duration-150"
+                style={{ width: `${width}%` }}
+              />
+            </div>
           </li>
-        ))}
-      </ul>
-    </div>
+        );
+      })}
+    </ul>
   );
 }
