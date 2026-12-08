@@ -1,6 +1,19 @@
-# Lupa Finanças
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./frontend/public/icons/logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./frontend/public/icons/logo-black.svg" />
+    <img src="./frontend/public/icons/icon.svg" alt="Lupa Finanças" width="96" height="96" />
+  </picture>
+</p>
 
-Aplicativo web instalável (**PWA 100% offline**) para controle financeiro pessoal com identidade **Neobrutalism** (temas **Dark Refinado** e **Claro / Papel**), armazenamento local no aparelho via **IndexedDB (Dexie)** e cálculo de faturas de cartão de crédito por **dia de fechamento e vencimento**.
+<h1 align="center">Lupa Finanças</h1>
+
+<p align="center">
+  PWA 100% offline para controle financeiro pessoal com identidade Neobrutalism,<br />
+  armazenamento local (IndexedDB) e cálculo de faturas por fechamento e vencimento.
+</p>
+
+---
 
 ## Recursos principais
 
