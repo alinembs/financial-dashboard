@@ -234,7 +234,7 @@ async function dispatch(
         return { status: 200, data: await invoicesRepo.payInvoice(targetDb, id) };
       }
       if (method === "POST" && id && sub === "reopen") {
-        return { status: 200, data: await invoicesRepo.reopenInvoice(targetDb, id) };
+        return { status: 200, data: await invoicesRepo.unpayInvoice(targetDb, id) };
       }
     }
 
@@ -306,7 +306,7 @@ async function dispatch(
     // ── Physical Debts ────────────────────────────────────────────────────
     if (resource === "physical-debts") {
       if (method === "GET" && id === "alerts" && sub === "upcoming") {
-        return { status: 200, data: await debtsRepo.upcomingDebts(targetDb) };
+        return { status: 200, data: await debtsRepo.upcomingAlerts(targetDb) };
       }
       if (method === "GET" && !id) {
         return { status: 200, data: await debtsRepo.listDebts(targetDb, query.status) };
@@ -339,7 +339,7 @@ async function dispatch(
     // ── Legal Debts ───────────────────────────────────────────────────────
     if (resource === "legal-debts") {
       if (method === "GET" && id === "alerts" && sub === "upcoming") {
-        return { status: 200, data: await debtsRepo.upcomingLegalDebts(targetDb) };
+        return { status: 200, data: await debtsRepo.alertsUpcomingLegalDebts(targetDb) };
       }
       if (method === "GET" && id === "summary") {
         return { status: 200, data: await debtsRepo.summaryLegalDebts(targetDb) };
@@ -381,13 +381,13 @@ async function dispatch(
       }
       if (id === "categories") {
         if (method === "GET" && !sub) {
-          return { status: 200, data: await incomesRepo.listIncomeCategories(targetDb) };
+          return { status: 200, data: await incomesRepo.listCategories(targetDb) };
         }
         if (method === "POST" && !sub) {
-          return { status: 201, data: await incomesRepo.createIncomeCategory(targetDb, payload) };
+          return { status: 201, data: await incomesRepo.createCategory(targetDb, payload) };
         }
         if (method === "DELETE" && sub) {
-          await incomesRepo.deleteIncomeCategory(targetDb, sub);
+          await incomesRepo.deleteCategory(targetDb, sub);
           return { status: 204, data: null };
         }
       }

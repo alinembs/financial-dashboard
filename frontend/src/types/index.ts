@@ -17,8 +17,35 @@ export interface PaymentMethod {
   id: string;
   name: string;
   type: PaymentMethodType;
-  color?: string;
-  icon?: string;
+  color?: string | null;
+  icon?: string | null;
+  is_default?: boolean;
+  closing_day?: number | null;
+  due_day?: number | null;
+  credit_limit?: number | null;
+}
+
+export interface InvoiceSummary {
+  id: string;
+  payment_method_id: string;
+  payment_method_name?: string | null;
+  payment_method_color?: string | null;
+  ref_month: string;
+  closing_date: string;
+  due_date: string;
+  is_paid: boolean;
+  paid_at: string | null;
+  total: number;
+  transaction_count: number;
+}
+
+export interface InvoiceDetail extends InvoiceSummary {
+  transactions: Array<
+    Transaction & {
+      category_name?: string | null;
+      category_color?: string | null;
+    }
+  >;
 }
 
 export type TransactionType = "single" | "subscription" | "installment";

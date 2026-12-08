@@ -1,7 +1,10 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, clearTokens, getApiUrl, getRefreshToken } from "@/lib/api";
+import { createFileRoute } from "@tanstack/react-router";
+import { useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { db } from "@/data/db";
+import { exportBackup, importBackup } from "@/data/backup";
+import { todayLocal } from "@/domain/shared";
 import { Header, PageShell } from "@/components/Header";
 import type { Transaction } from "@/types";
 
@@ -10,11 +13,7 @@ export const Route = createFileRoute("/_authenticated/settings")({
   component: SettingsPage,
 });
 
-interface Me {
-  id: string;
-  email: string;
-  created_at: string;
-}
+const LAST_BACKUP_KEY = "last_backup_at";
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -27,17 +26,6 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <label className="block font-display text-xs font-bold uppercase tracking-widest mb-1 text-text-muted">
-        {label}
-      </label>
-      {children}
-    </div>
-  );
-}
-
 function SettingsPage() {
   return (
     <>
@@ -46,140 +34,146 @@ function SettingsPage() {
         <div className="flex justify-center">
           <h1 className="font-display text-xl font-bold uppercase">⚙️ Configurações</h1>
         </div>
-        <ProfileCard />
-        <PasswordCard />
+        <BackupCard />
         <DataCard />
-        <SessionCard />
         <AboutCard />
       </PageShell>
     </>
   );
 }
 
-/* ─── Perfil ─────────────────────────────────────────────────── */
-function ProfileCard() {
-  const { data: me, isLoading } = useQuery({
-    queryKey: ["auth-me"],
-    queryFn: async () => (await api.get<Me>("/auth/me")).data,
-    staleTime: 300_000,
-  });
-
-  return (
-    <Card title="Perfil">
-      {isLoading ? (
-        <p className="font-mono text-xs text-text-muted">carregando…</p>
-      ) : me ? (
-        <dl className="space-y-2 font-mono text-sm">
-          <div className="flex justify-between gap-4">
-            <dt className="text-text-muted">Email</dt>
-            <dd className="font-bold break-all text-right">{me.email}</dd>
-          </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-text-muted">Conta criada em</dt>
-            <dd>{new Date(me.created_at).toLocaleDateString("pt-BR")}</dd>
-          </div>
-        </dl>
-      ) : (
-        <p className="font-mono text-xs text-text-muted">não foi possível carregar o perfil</p>
-      )}
-    </Card>
+/* ─── Backup e Restauração (JSON) ────────────────────────────── */
+function BackupCard() {
+  const qc = useQueryClient();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [lastBackup, setLastBackup] = useState<string | null>(() =>
+    typeof window !== "undefined" ? localStorage.getItem(LAST_BACKUP_KEY) : null,
   );
-}
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
-/* ─── Trocar senha ───────────────────────────────────────────── */
-function PasswordCard() {
-  const [current, setCurrent] = useState("");
-  const [next, setNext] = useState("");
-  const [confirm, setConfirm] = useState("");
+  const daysSinceBackup = lastBackup
+    ? Math.floor((Date.now() - new Date(lastBackup).getTime()) / (1000 * 60 * 60 * 24))
+    : null;
+  const showWarning = daysSinceBackup === null || Number.isNaN(daysSinceBackup) || daysSinceBackup >= 7;
 
-  const change = useMutation({
-    mutationFn: async () =>
-      (
-        await api.put("/auth/password", {
-          current_password: current,
-          new_password: next,
-        })
-      ).data,
-    onSuccess: () => {
-      setCurrent("");
-      setNext("");
-      setConfirm("");
-    },
-  });
+  async function handleExportJson() {
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const backup = await exportBackup(db);
+      const blob = new Blob([JSON.stringify(backup, null, 2)], {
+        type: "application/json;charset=utf-8",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `backup-financas-${todayLocal()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
 
-  const mismatch = next.length > 0 && confirm.length > 0 && next !== confirm;
-  const apiError =
-    change.error instanceof Error
-      ? (change.error as Error & { response?: { data?: { error?: string } } }).response?.data?.error
-      : undefined;
-  const msg =
-    change.isSuccess && !change.isPending
-      ? {
-          ok: true as const,
-          text: "Senha alterada! Outros dispositivos precisarão entrar de novo.",
-        }
-      : change.isError
-        ? {
-            ok: false as const,
-            text: apiError ?? "Falha ao trocar a senha",
-          }
-        : mismatch
-          ? { ok: false as const, text: "A confirmação não confere com a nova senha." }
-          : null;
+      const now = new Date().toISOString();
+      localStorage.setItem(LAST_BACKUP_KEY, now);
+      setLastBackup(now);
+      setFeedback({ ok: true, text: "Backup JSON exportado! Guarde este arquivo em local seguro." });
+    } catch (err) {
+      setFeedback({
+        ok: false,
+        text: err instanceof Error ? err.message : "Falha ao exportar backup.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleImportJson(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = "";
+
+    const confirmed = window.confirm(
+      "Restaurar este backup vai SUBSTITUIR todos os dados atuais neste dispositivo. Deseja continuar?",
+    );
+    if (!confirmed) return;
+
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const summary = await importBackup(db, parsed);
+      await qc.invalidateQueries();
+      const totalRows = Object.values(summary).reduce((acc, n) => acc + n, 0);
+      setFeedback({
+        ok: true,
+        text: `Backup restaurado com sucesso (${totalRows} registros importados).`,
+      });
+    } catch (err) {
+      setFeedback({
+        ok: false,
+        text: err instanceof Error ? `Backup inválido: ${err.message}` : "Falha ao restaurar backup.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
-    <Card title="Trocar senha">
-      <form
-        className="space-y-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!mismatch) change.mutate();
-        }}
-      >
-        <Field label="Senha atual">
-          <input
-            type="password"
-            required
-            value={current}
-            onChange={(e) => setCurrent(e.target.value)}
-            autoComplete="current-password"
-            className="brut-input"
-          />
-        </Field>
-        <Field label="Nova senha (8+ chars, maiúscula, minúscula e número)">
-          <input
-            type="password"
-            required
-            minLength={8}
-            value={next}
-            onChange={(e) => setNext(e.target.value)}
-            autoComplete="new-password"
-            className="brut-input"
-          />
-        </Field>
-        <Field label="Confirmar nova senha">
-          <input
-            type="password"
-            required
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            autoComplete="new-password"
-            className="brut-input"
-          />
-        </Field>
-        {msg && (
-          <p className="font-mono text-xs" style={{ color: msg.ok ? "#10B981" : "#FF3B3B" }}>
-            {msg.text}
-          </p>
-        )}
+    <Card title="Backup e restauração (Offline)">
+      <p className="font-mono text-xs text-text-muted">
+        Seus dados ficam salvos apenas neste aparelho (IndexedDB). Faça backup regularmente para não perder nada se trocar de celular ou limpar o navegador.
+      </p>
+
+      {showWarning && (
+        <div className="border-2 border-accent-yellow bg-accent-yellow/10 px-3 py-2 font-mono text-xs text-accent-yellow">
+          {lastBackup
+            ? `⚠ Último backup há ${daysSinceBackup} dias. Recomendamos exportar um novo backup.`
+            : "⚠ Você ainda não fez nenhum backup neste dispositivo."}
+        </div>
+      )}
+
+      {lastBackup && !showWarning && (
+        <p className="font-mono text-xs text-[#10B981]">
+          ✓ Último backup em {new Date(lastBackup).toLocaleString("pt-BR")}
+        </p>
+      )}
+
+      {feedback && (
+        <p
+          className="font-mono text-xs"
+          style={{ color: feedback.ok ? "#10B981" : "#FF3B3B" }}
+        >
+          {feedback.text}
+        </p>
+      )}
+
+      <div className="flex flex-wrap gap-3 pt-1">
         <button
-          type="submit"
-          disabled={change.isPending || mismatch}
+          type="button"
+          onClick={handleExportJson}
+          disabled={busy}
           className="brut-btn-primary text-sm disabled:opacity-60"
         >
-          {change.isPending ? "Trocando…" : "Trocar senha"}
+          {busy ? "Processando…" : "⬇ Exportar backup (JSON)"}
         </button>
-      </form>
+
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          disabled={busy}
+          className="brut-btn-secondary text-sm disabled:opacity-60"
+        >
+          ⬆ Restaurar backup (JSON)
+        </button>
+
+        <input
+          ref={fileRef}
+          type="file"
+          accept="application/json,.json"
+          onChange={handleImportJson}
+          className="hidden"
+        />
+      </div>
     </Card>
   );
 }
@@ -210,7 +204,7 @@ function DataCard() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `transacoes-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `transacoes-${todayLocal()}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     } catch {
@@ -221,7 +215,7 @@ function DataCard() {
   }
 
   return (
-    <Card title="Meus dados">
+    <Card title="Exportar planilha">
       <p className="font-mono text-xs text-text-muted">
         Baixe todas as suas transações em CSV (abre no Excel).
       </p>
@@ -241,53 +235,18 @@ function DataCard() {
   );
 }
 
-/* ─── Sessão ─────────────────────────────────────────────────── */
-function SessionCard() {
-  const qc = useQueryClient();
-  const navigate = useNavigate();
-  const [leaving, setLeaving] = useState(false);
-
-  async function logout() {
-    setLeaving(true);
-    try {
-      await api.post("/auth/logout", { refresh_token: getRefreshToken() });
-    } catch {
-      // logout é idempotente no backend — limpa local de qualquer jeito
-    } finally {
-      clearTokens();
-      qc.clear();
-      navigate({ to: "/login" });
-    }
-  }
-
-  return (
-    <Card title="Sessão">
-      <p className="font-mono text-xs text-text-muted">
-        Encerra a sessão neste dispositivo (revoga o refresh token no servidor).
-      </p>
-      <button
-        onClick={logout}
-        disabled={leaving}
-        className="brut-btn-destructive text-sm disabled:opacity-60"
-      >
-        {leaving ? "Saindo…" : "Sair da conta"}
-      </button>
-    </Card>
-  );
-}
-
 /* ─── Sobre ──────────────────────────────────────────────────── */
 function AboutCard() {
   return (
     <Card title="Sobre">
-      <dl className="space-y-2 font-mono text-xs text-text-muted">
+      <dl className="space-y-2 font-mono text-xs">
         <div className="flex justify-between gap-4">
-          <dt>Lupa Finanças</dt>
-          <dd>controle pessoal · neo-brutalista</dd>
+          <dt className="text-text-muted">Modo</dt>
+          <dd className="font-bold text-right">PWA 100% Offline (IndexedDB local)</dd>
         </div>
         <div className="flex justify-between gap-4">
-          <dt>API</dt>
-          <dd className="break-all text-right">{getApiUrl()}</dd>
+          <dt className="text-text-muted">Competência de cartão</dt>
+          <dd className="text-right">Mês de vencimento da fatura</dd>
         </div>
       </dl>
     </Card>

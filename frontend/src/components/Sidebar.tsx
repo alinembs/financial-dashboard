@@ -5,11 +5,12 @@ import type { DashboardOverview } from "@/types";
 
 const NAV_ITEMS = [
   { to: "/dashboard", icon: "📊", label: "Dashboard" },
+  { to: "/invoices", icon: "🧾", label: "Faturas" },
   { to: "/categories", icon: "📋", label: "Categorias" },
   { to: "/savings", icon: "🐷", label: "Porquinhos", alertKey: "goals_near_completion" as const },
   { to: "/debts", icon: "💳", label: "Dívidas", alertKey: "physical_debts_due_soon" as const },
   { to: "/income", icon: "💰", label: "Receitas" },
-  { to: "/settings", icon: "⚙️", label: "Ajustes" },
+  { to: "/settings", icon: "⚙️", label: "Ajustes", alertKey: "backup_reminder" as const },
 ] as const;
 
 interface SidebarProps {
@@ -30,9 +31,19 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
   const debtAlert =
     (alerts?.physical_debts_due_soon ?? 0) + (alerts?.legal_debts_due_soon ?? 0) > 0;
 
-  function hasAlert(key?: keyof typeof alerts) {
-    if (!key || !alerts) return false;
-    return (alerts[key] ?? 0) > 0;
+  const needsBackupReminder = (() => {
+    if (typeof window === "undefined") return false;
+    const last = localStorage.getItem("last_backup_at");
+    if (!last) return true;
+    const diffDays = (Date.now() - new Date(last).getTime()) / (1000 * 60 * 60 * 24);
+    return Number.isNaN(diffDays) || diffDays >= 14;
+  })();
+
+  function hasAlert(key?: string) {
+    if (!key) return false;
+    if (key === "backup_reminder") return needsBackupReminder;
+    if (!alerts) return false;
+    return (alerts[key as keyof typeof alerts] ?? 0) > 0;
   }
 
   return (
