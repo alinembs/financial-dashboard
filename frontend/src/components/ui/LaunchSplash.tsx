@@ -90,15 +90,15 @@ export function LaunchSplash() {
     >
       {/* Cortina esquerda */}
       <div
-        className={`splash-curtain-left fixed inset-y-0 left-0 w-1/2 bg-bg-base border-r border-border-brut ${
-          isOpening ? "splash-curtain-open-left" : ""
+        className={`splash-curtain-left fixed inset-y-0 left-0 w-1/2 bg-bg-base ${
+          isOpening ? "border-r-2 border-border-brut splash-curtain-open-left" : ""
         }`}
         aria-hidden="true"
       />
       {/* Cortina direita */}
       <div
-        className={`splash-curtain-right fixed inset-y-0 right-0 w-1/2 bg-bg-base border-l border-border-brut ${
-          isOpening ? "splash-curtain-open-right" : ""
+        className={`splash-curtain-right fixed inset-y-0 right-0 w-1/2 bg-bg-base ${
+          isOpening ? "border-l-2 border-border-brut splash-curtain-open-right" : ""
         }`}
         aria-hidden="true"
       />
