@@ -1,0 +1,15 @@
+# Cloudflare Pages — _headers
+# Documento e artefatos do PWA nunca em cache (para pegar deploy novo na hora);
+# assets com hash no nome podem ficar imutáveis por um ano.
+
+/sw.js
+  Cache-Control: no-cache
+
+/index.html
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Cache-Control: no-cache
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
