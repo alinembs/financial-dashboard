@@ -199,6 +199,123 @@ describe("payInvoice / unpayInvoice", () => {
   });
 });
 
+describe("breakdown e cartão no resumo", () => {
+  it("preenche nome/cor do cartão e soma os subtotais em centavos (0,1 + 0,2)", async () => {
+    const db = newDb();
+    const pm = await createPaymentMethod(db, {
+      name: "Cartão Bronze",
+      type: "credit_card",
+      color: "#112233",
+      closing_day: 5,
+      due_day: 12,
+    });
+
+    for (const [description, amount, date] of [
+      ["Café", 0.1, "2026-01-03"],
+      ["Pão", 0.2, "2026-01-04"],
+    ] as const) {
+      await createTransaction(db, {
+        type: "single",
+        description,
+        amount,
+        date,
+        payment_method_id: pm.id,
+      });
+    }
+
+    const [january] = await listInvoices(db, { month: "2026-01" });
+
+    expect(january).toMatchObject({
+      payment_method_name: "Cartão Bronze",
+      payment_method_color: "#112233",
+      total: 0.3,
+      items_count: 2,
+      breakdown: {
+        single: { total: 0.3, count: 2 },
+        installment: { total: 0, count: 0 },
+        subscription: { total: 0, count: 0 },
+      },
+    });
+
+    const { single, installment, subscription } = january.breakdown;
+    expect(single.total + installment.total + subscription.total).toBe(january.total);
+    expect(single.count + installment.count + subscription.count).toBe(january.items_count);
+  });
+
+  it("separa avulso, parcelamento e assinatura nas faturas certas", async () => {
+    const db = newDb();
+    const pm = await card(db);
+
+    await createTransaction(db, {
+      type: "single",
+      description: "Mercado",
+      amount: 10,
+      date: "2026-02-03",
+      payment_method_id: pm.id,
+    });
+    await createTransaction(db, {
+      type: "installment",
+      description: "Geladeira",
+      amount: 90,
+      date: "2026-02-03",
+      installments_count: 3,
+      payment_method_id: pm.id,
+    });
+    await createTransaction(db, {
+      type: "subscription",
+      description: "Streaming",
+      amount: 5,
+      date: "2026-02-03",
+      payment_method_id: pm.id,
+    });
+
+    const byMonth = new Map(
+      (await listInvoices(db, { paymentMethodId: pm.id })).map((i) => [i.ref_month, i]),
+    );
+
+    // Fevereiro: avulso + 1ª parcela + 1ª assinatura.
+    expect(byMonth.get("2026-02")).toMatchObject({
+      total: 45,
+      items_count: 3,
+      breakdown: {
+        single: { total: 10, count: 1 },
+        installment: { total: 30, count: 1 },
+        subscription: { total: 5, count: 1 },
+      },
+    });
+    // Março e abril: parcela + assinatura; o parcelamento acaba em abril.
+    expect(byMonth.get("2026-03")).toMatchObject({
+      total: 35,
+      items_count: 2,
+      breakdown: {
+        single: { total: 0, count: 0 },
+        installment: { total: 30, count: 1 },
+        subscription: { total: 5, count: 1 },
+      },
+    });
+    expect(byMonth.get("2026-04")).toMatchObject({
+      total: 35,
+      items_count: 2,
+      breakdown: {
+        single: { total: 0, count: 0 },
+        installment: { total: 30, count: 1 },
+        subscription: { total: 5, count: 1 },
+      },
+    });
+    expect(byMonth.get("2026-05")?.breakdown.installment).toMatchObject({ total: 0, count: 0 });
+
+    // Detalhe: parcela com x/y e assinatura com o tipo certo.
+    const february = byMonth.get("2026-02")!;
+    const detail = await getInvoice(db, february.id);
+    expect(detail.breakdown).toEqual(february.breakdown);
+
+    const parcel = detail.transactions.find((t) => t.type === "installment")!;
+    expect(parcel).toMatchObject({ installment_number: 1, installment_total: 3, amount: 30 });
+    const subscription = detail.transactions.find((t) => t.type === "subscription")!;
+    expect(subscription).toMatchObject({ description: "Streaming", amount: 5 });
+  });
+});
+
 describe("recalculateOpenInvoices", () => {
   it("acompanha o novo ciclo só nas faturas não pagas e remove as vazias", async () => {
     const db = newDb();

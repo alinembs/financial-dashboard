@@ -49,9 +49,26 @@ function assertRefMonth(refMonth: string): YearMonth {
 
 export type InvoiceStatus = "aberta" | "fechada" | "paga";
 
+/** Subtotal de um tipo de lançamento dentro da fatura. */
+export interface InvoiceBreakdownItem {
+  /** Soma das transações desse tipo, em reais. */
+  total: number;
+  count: number;
+}
+
+export interface InvoiceBreakdown {
+  single: InvoiceBreakdownItem;
+  installment: InvoiceBreakdownItem;
+  subscription: InvoiceBreakdownItem;
+}
+
 export interface InvoiceSummary {
   id: string;
   payment_method_id: string;
+  /** Nome do cartão; null se o cartão foi removido. */
+  payment_method_name: string | null;
+  /** Cor do cartão; null quando não definida. */
+  payment_method_color: string | null;
   ref_month: string;
   closing_date: string;
   due_date: string;
@@ -62,6 +79,8 @@ export interface InvoiceSummary {
   total: number;
   /** Quantidade de transações lançadas na fatura. */
   items_count: number;
+  /** Subtotal por tipo; as somas batem com `total` e as contagens com `items_count`. */
+  breakdown: InvoiceBreakdown;
   status: InvoiceStatus;
 }
 
@@ -78,10 +97,36 @@ function statusOf(invoice: Invoice, today: string = todayLocal()): InvoiceStatus
   return today < invoice.closing_date ? "aberta" : "fechada";
 }
 
-function summarize(invoice: Invoice, transactions: readonly Transaction[]): InvoiceSummary {
+function breakdownOf(transactions: readonly Transaction[]): InvoiceBreakdown {
+  const byType: Record<Transaction["type"], number[]> = {
+    single: [],
+    installment: [],
+    subscription: [],
+  };
+  for (const transaction of transactions) byType[transaction.type].push(transaction.amount_cents);
+
+  const subtotal = (cents: readonly number[]): InvoiceBreakdownItem => ({
+    total: Number(fromCents(sumCents(cents))),
+    count: cents.length,
+  });
+
+  return {
+    single: subtotal(byType.single),
+    installment: subtotal(byType.installment),
+    subscription: subtotal(byType.subscription),
+  };
+}
+
+function summarize(
+  invoice: Invoice,
+  transactions: readonly Transaction[],
+  pm: Pick<PaymentMethod, "name" | "color"> | undefined,
+): InvoiceSummary {
   return {
     id: invoice.id,
     payment_method_id: invoice.payment_method_id,
+    payment_method_name: pm?.name ?? null,
+    payment_method_color: pm?.color ?? null,
     ref_month: invoice.ref_month,
     closing_date: invoice.closing_date,
     due_date: invoice.due_date,
@@ -90,6 +135,7 @@ function summarize(invoice: Invoice, transactions: readonly Transaction[]): Invo
     created_at: invoice.created_at,
     total: Number(fromCents(sumCents(transactions.map((t) => t.amount_cents)))),
     items_count: transactions.length,
+    breakdown: breakdownOf(transactions),
     status: statusOf(invoice),
   };
 }
@@ -201,6 +247,12 @@ export async function listInvoices(
     ? await db.transactions.where("invoice_id").anyOf(ids).toArray()
     : [];
 
+  const pmIds = [...new Set(selected.map((invoice) => invoice.payment_method_id))];
+  const methods = pmIds.length ? await db.payment_methods.bulkGet(pmIds) : [];
+  const pmById = new Map(
+    methods.filter((pm): pm is PaymentMethod => Boolean(pm)).map((pm) => [pm.id, pm]),
+  );
+
   const byInvoice = new Map<string, Transaction[]>();
   for (const transaction of transactions) {
     const list = byInvoice.get(transaction.invoice_id ?? "");
@@ -210,19 +262,31 @@ export async function listInvoices(
 
   return selected
     .sort(byRefMonthDesc)
-    .map((invoice) => summarize(invoice, byInvoice.get(invoice.id) ?? []));
+    .map((invoice) =>
+      summarize(
+        invoice,
+        byInvoice.get(invoice.id) ?? [],
+        pmById.get(invoice.payment_method_id),
+      ),
+    );
 }
 
 export async function getInvoice(db: FinanceDB, id: string): Promise<InvoiceDetail> {
   const invoice = await db.invoices.get(id);
   if (!invoice) throw notFound("Invoice");
 
-  const transactions = await db.transactions.where("invoice_id").equals(id).toArray();
+  const [transactions, pm] = await Promise.all([
+    db.transactions.where("invoice_id").equals(id).toArray(),
+    db.payment_methods.get(invoice.payment_method_id),
+  ]);
   transactions.sort((a, b) =>
     a.date === b.date ? a.created_at.localeCompare(b.created_at) : a.date < b.date ? -1 : 1,
   );
 
-  return { ...summarize(invoice, transactions), transactions: transactions.map(transactionApi) };
+  return {
+    ...summarize(invoice, transactions, pm),
+    transactions: transactions.map(transactionApi),
+  };
 }
 
 async function setPaid(db: FinanceDB, id: string, paid: boolean): Promise<InvoiceSummary> {
@@ -239,8 +303,11 @@ async function setPaid(db: FinanceDB, id: string, paid: boolean): Promise<Invoic
 
   const fresh = await db.invoices.get(id);
   if (!fresh) throw notFound("Invoice");
-  const transactions = await db.transactions.where("invoice_id").equals(id).toArray();
-  return summarize(fresh, transactions);
+  const [transactions, pm] = await Promise.all([
+    db.transactions.where("invoice_id").equals(id).toArray(),
+    db.payment_methods.get(fresh.payment_method_id),
+  ]);
+  return summarize(fresh, transactions, pm);
 }
 
 /** Marca a fatura como paga e TODAS as transações dela como pagas. */
