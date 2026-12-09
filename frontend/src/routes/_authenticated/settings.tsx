@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { db, TABLE_NAMES } from "@/data/db";
@@ -7,6 +7,15 @@ import { exportBackup, importBackup } from "@/data/backup";
 import { todayLocal } from "@/domain/shared";
 import { useAppTheme, type AppTheme } from "@/lib/theme";
 import { Header, PageShell } from "@/components/Header";
+import { disablePeriodicSync, enablePeriodicSync } from "@/lib/reminders";
+import {
+  DEFAULT_REMINDER_PREFS,
+  loadPrefs,
+  MAX_DAYS_AHEAD,
+  MIN_DAYS_AHEAD,
+  savePrefs,
+  type ReminderPrefs,
+} from "@/lib/reminderStore";
 import type { Transaction } from "@/types";
 
 export const Route = createFileRoute("/_authenticated/settings")({
@@ -40,6 +49,7 @@ function SettingsPage() {
           </p>
         </div>
         <ThemeCard />
+        <RemindersCard />
         <BackupCard />
         <DataCard />
         <DangerZoneCard />
@@ -114,6 +124,141 @@ function ThemeCard() {
           );
         })}
       </div>
+    </Card>
+  );
+}
+
+/* ─── Lembretes de vencimento (notificações locais) ──────────── */
+function RemindersCard() {
+  const [prefs, setPrefs] = useState<ReminderPrefs | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const notificationsAvailable = typeof window !== "undefined" && "Notification" in window;
+
+  useEffect(() => {
+    let alive = true;
+    loadPrefs()
+      .then((stored) => {
+        if (alive) setPrefs(stored);
+      })
+      .catch(() => {
+        if (alive) setPrefs(DEFAULT_REMINDER_PREFS);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  async function handleToggle() {
+    if (!prefs || busy) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      if (!prefs.enabled) {
+        if (typeof Notification === "undefined") {
+          setFeedback({
+            ok: false,
+            text: "Este navegador não oferece notificações. No iPhone, instale o app na tela de início para habilitar.",
+          });
+          return;
+        }
+        const permission =
+          Notification.permission === "granted"
+            ? "granted"
+            : await Notification.requestPermission();
+        if (permission !== "granted") {
+          // Negado: mantém desligado.
+          await savePrefs({ ...prefs, enabled: false });
+          setPrefs({ ...prefs, enabled: false });
+          setFeedback({ ok: false, text: "Permissão de notificação negada. Lembretes desligados." });
+          return;
+        }
+        const next = { ...prefs, enabled: true };
+        await savePrefs(next);
+        setPrefs(next);
+        await enablePeriodicSync();
+        setFeedback({ ok: true, text: "Lembretes ativados neste dispositivo." });
+        return;
+      }
+
+      const next = { ...prefs, enabled: false };
+      await savePrefs(next);
+      setPrefs(next);
+      await disablePeriodicSync();
+      setFeedback({ ok: true, text: "Lembretes desativados." });
+    } catch {
+      setFeedback({ ok: false, text: "Não foi possível salvar a preferência." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDaysChange(value: string) {
+    if (!prefs || value.trim() === "") return;
+    const parsed = Math.trunc(Number(value));
+    const days = Number.isFinite(parsed)
+      ? Math.min(MAX_DAYS_AHEAD, Math.max(MIN_DAYS_AHEAD, parsed))
+      : prefs.daysAhead;
+    if (days === prefs.daysAhead) return;
+    const next = { ...prefs, daysAhead: days };
+    setPrefs(next);
+    try {
+      await savePrefs(next);
+    } catch {
+      setFeedback({ ok: false, text: "Não foi possível salvar a antecedência." });
+    }
+  }
+
+  return (
+    <Card title="Lembretes de vencimento">
+      <p className="text-sm text-text-muted">
+        Avisos locais (sem servidor) para faturas e dívidas a vencer, checados ao abrir o app e ao
+        voltar para ele — no máximo um aviso por item por dia.
+      </p>
+
+      {!notificationsAvailable && (
+        <div className="border-2 border-border-brut bg-accent-yellow/15 px-3 py-2 text-xs font-medium text-text-primary">
+          Este navegador não expõe notificações nesta aba. No iPhone, só funciona com o app
+          instalado na tela de início.
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={handleToggle}
+          disabled={!prefs || busy || !notificationsAvailable}
+          className={
+            prefs?.enabled
+              ? "brut-btn-primary text-xs disabled:opacity-60"
+              : "brut-btn-secondary text-xs disabled:opacity-60"
+          }
+        >
+          {prefs === null ? "Carregando…" : prefs.enabled ? "Lembretes ativados" : "Ativar lembretes"}
+        </button>
+
+        <label className="flex items-center gap-2 text-xs font-medium text-text-muted">
+          Antecedência
+          <input
+            type="number"
+            min={MIN_DAYS_AHEAD}
+            max={MAX_DAYS_AHEAD}
+            step={1}
+            value={prefs?.daysAhead ?? DEFAULT_REMINDER_PREFS.daysAhead}
+            onChange={(event) => void handleDaysChange(event.target.value)}
+            disabled={!prefs}
+            className="brut-input w-20 text-center"
+          />
+          dias
+        </label>
+      </div>
+
+      {feedback && (
+        <p className={`text-xs font-medium ${feedback.ok ? "text-accent-ok" : "text-accent-red"}`}>
+          {feedback.text}
+        </p>
+      )}
     </Card>
   );
 }

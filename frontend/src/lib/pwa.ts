@@ -6,6 +6,8 @@
  * depois do load. O SW é gerado com skipWaiting + cleanupOutdatedCaches: uma
  * nova versão assume no próximo load.
  */
+import { enablePeriodicSync } from "./reminders";
+
 export function registerPwa(): void {
   if (typeof window === "undefined") return;
   if (!("serviceWorker" in navigator)) return;
@@ -15,7 +17,12 @@ export function registerPwa(): void {
   const register = () => {
     navigator.serviceWorker
       .register("/sw.js", { scope: "/" })
-      .then((registration) => registration.update())
+      .then((registration) => {
+        void registration.update().catch(() => {});
+        // Periodic Background Sync é opcional: só registra com lembretes
+        // ligados e permissão concedida (o próprio helper valida).
+        void enablePeriodicSync(registration);
+      })
       .catch((error: unknown) => {
         console.warn("[pwa] falha ao registrar o service worker", error);
       });

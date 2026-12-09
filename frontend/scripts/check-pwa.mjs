@@ -16,6 +16,7 @@ const distClient = path.join(frontendDir, "dist", "client");
 const REQUIRED_FILES = [
   "index.html",
   "sw.js",
+  "sw-reminders.js",
   "manifest.webmanifest",
   "_headers",
   "icons/icon-192.png",
@@ -43,6 +44,11 @@ if (failures.length === 0) {
   // 2) o precache precisa conter a shell (navigateFallback depende dela)
   if (!sw.includes("index.html")) {
     failures.push("sw.js não cita 'index.html' (shell fora do precache)");
+  }
+
+  // 2b) o bundle auxiliar dos lembretes entra por importScripts
+  if (!/importScripts\([^)]*sw-reminders\.js/.test(sw)) {
+    failures.push("sw.js não faz importScripts('sw-reminders.js')");
   }
 
   // 3) todo bundle de assets/ precisa estar no precache
