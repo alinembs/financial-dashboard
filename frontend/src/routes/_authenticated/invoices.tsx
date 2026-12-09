@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { formatBRL } from "@/lib/format";
 import { todayLocal } from "@/domain/shared";
 import { Header, PageShell } from "@/components/Header";
-import type { InvoiceDetail, InvoiceSummary, PaymentMethod } from "@/types";
+import type { InvoiceBreakdown, InvoiceDetail, InvoiceSummary, PaymentMethod } from "@/types";
 
 export const Route = createFileRoute("/_authenticated/invoices")({
   ssr: false,
@@ -39,10 +39,39 @@ function formatDateBr(iso: string): string {
   return `${d}/${m}/${y}`;
 }
 
+const BREAKDOWN_LABELS = {
+  single: "Avulso",
+  installment: "Parceladas",
+  subscription: "Assinaturas",
+} as const;
+
+/** Subtotal por tipo (valor e contagem), omitindo os tipos zerados. */
+function InvoiceBreakdownLine({ breakdown }: { breakdown?: InvoiceBreakdown | null }) {
+  if (!breakdown) return null;
+
+  const parts = (Object.keys(BREAKDOWN_LABELS) as Array<keyof typeof BREAKDOWN_LABELS>)
+    .map((key) => ({ key, label: BREAKDOWN_LABELS[key], item: breakdown[key] }))
+    .filter(({ item }) => item.count > 0);
+
+  if (!parts.length) return null;
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted mt-0.5">
+      {parts.map(({ key, label, item }) => (
+        <span key={key}>
+          {label}: <span className="money">{formatBRL(item.total)}</span> · {item.count}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function InvoicesPage() {
   const qc = useQueryClient();
   const [cardFilter, setCardFilter] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<"all" | "open" | "paid">("all");
+  const [yearFilter, setYearFilter] = useState<string>("");
+  const [monthFilter, setMonthFilter] = useState<string>("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const { data: methods = [] } = useQuery({
@@ -86,7 +115,28 @@ function InvoicesPage() {
   });
 
   const today = todayLocal();
-  const totalOpen = invoices.filter((i) => !i.is_paid).reduce((acc, i) => acc + i.total, 0);
+
+  // Anos distintos de ref_month das faturas carregadas, do mais recente ao mais antigo.
+  const years = useMemo(
+    () =>
+      [...new Set(invoices.map((inv) => inv.ref_month.slice(0, 4)))]
+        .filter(Boolean)
+        .sort((a, b) => (a < b ? 1 : -1)),
+    [invoices],
+  );
+
+  const filtered = useMemo(
+    () =>
+      invoices.filter((inv) => {
+        if (yearFilter && inv.ref_month.slice(0, 4) !== yearFilter) return false;
+        if (monthFilter && inv.ref_month.slice(5, 7) !== monthFilter) return false;
+        return true;
+      }),
+    [invoices, yearFilter, monthFilter],
+  );
+
+  // "Em aberto" considera só as faturas visíveis depois dos filtros de ano/mês.
+  const totalOpen = filtered.filter((i) => !i.is_paid).reduce((acc, i) => acc + i.total, 0);
 
   return (
     <>
@@ -117,6 +167,35 @@ function InvoicesPage() {
                 {c.name} (fecha {c.closing_day} · vence {c.due_day})
               </option>
             ))}
+          </select>
+
+          <select
+            value={yearFilter}
+            onChange={(e) => setYearFilter(e.target.value)}
+            className="brut-input text-xs"
+          >
+            <option value="">Todos os anos</option>
+            {years.map((year) => (
+              <option key={year} value={year}>
+                {year}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={monthFilter}
+            onChange={(e) => setMonthFilter(e.target.value)}
+            className="brut-input text-xs"
+          >
+            <option value="">Todos os meses</option>
+            {MONTH_NAMES.map((name, index) => {
+              const value = String(index + 1).padStart(2, "0");
+              return (
+                <option key={value} value={value}>
+                  {name}
+                </option>
+              );
+            })}
           </select>
 
           <div className="flex gap-1">
@@ -162,7 +241,7 @@ function InvoicesPage() {
             <div className="brut-skeleton h-20 w-full" />
             <div className="brut-skeleton h-20 w-full" />
           </div>
-        ) : invoices.length === 0 ? (
+        ) : filtered.length === 0 ? (
           <section className="brut-card p-6 text-center">
             <p className="text-sm text-text-muted">
               Nenhuma fatura encontrada para este filtro.
@@ -170,7 +249,7 @@ function InvoicesPage() {
           </section>
         ) : (
           <div className="space-y-4">
-            {invoices.map((inv) => {
+            {filtered.map((inv) => {
               const card = cardById.get(inv.payment_method_id);
               const isOverdue = !inv.is_paid && inv.due_date < today;
               const isExpanded = expandedId === inv.id;
@@ -203,9 +282,9 @@ function InvoicesPage() {
                       <div className="text-xs text-text-muted mt-0.5">
                         Fecha <span className="money">{formatDateBr(inv.closing_date)}</span> · Vence{" "}
                         <span className="money">{formatDateBr(inv.due_date)}</span> ·{" "}
-                        {inv.transaction_count}{" "}
-                        {inv.transaction_count === 1 ? "lançamento" : "lançamentos"}
+                        {inv.items_count} {inv.items_count === 1 ? "lançamento" : "lançamentos"}
                       </div>
+                      <InvoiceBreakdownLine breakdown={inv.breakdown} />
                     </div>
 
                     <div className="ml-auto flex flex-wrap items-center gap-3">
@@ -270,19 +349,34 @@ function InvoiceTransactions({ invoiceId }: { invoiceId: string }) {
   }
 
   return (
-    <ul className="border-t-2 border-border-brut/60 pt-3 divide-y divide-border-brut/30">
-      {txs.map((t) => (
-        <li key={t.id} className="flex items-center justify-between gap-3 py-2 text-xs">
-          <div className="min-w-0">
-            <span className="money text-text-muted mr-2">{formatDateBr(t.date)}</span>
-            <span className="font-semibold">{t.description}</span>
-            {t.category_name && (
-              <span className="ml-2 text-text-muted">({t.category_name})</span>
-            )}
-          </div>
-          <div className="money font-bold shrink-0">{formatBRL(t.amount)}</div>
-        </li>
-      ))}
-    </ul>
+    <>
+      <div className="border-t border-border-brut/40 pt-3">
+        <InvoiceBreakdownLine breakdown={data?.breakdown} />
+      </div>
+      <ul className="border-t-2 border-border-brut/60 pt-3 divide-y divide-border-brut/30">
+        {txs.map((t) => (
+          <li key={t.id} className="flex items-center justify-between gap-3 py-2 text-xs">
+            <div className="min-w-0">
+              <span className="money text-text-muted mr-2">{formatDateBr(t.date)}</span>
+              <span className="font-semibold">{t.description}</span>
+              {t.category_name && (
+                <span className="ml-2 text-text-muted">({t.category_name})</span>
+              )}
+              {t.type === "installment" && t.installment_number && t.installment_total && (
+                <span className="ml-2 font-mono text-[10px] text-text-muted">
+                  {t.installment_number}/{t.installment_total}
+                </span>
+              )}
+              {t.type === "subscription" && (
+                <span className="ml-2 border border-border-brut bg-accent-yellow px-1.5 py-0.5 font-display text-[10px] font-bold text-accent-yellow-fg">
+                  Assinatura
+                </span>
+              )}
+            </div>
+            <div className="money font-bold shrink-0">{formatBRL(t.amount)}</div>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

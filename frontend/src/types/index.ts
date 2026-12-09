@@ -25,6 +25,18 @@ export interface PaymentMethod {
   credit_limit?: number | null;
 }
 
+/** Subtotal de um tipo de lançamento dentro da fatura. */
+export interface InvoiceBreakdownItem {
+  total: number;
+  count: number;
+}
+
+export interface InvoiceBreakdown {
+  single: InvoiceBreakdownItem;
+  installment: InvoiceBreakdownItem;
+  subscription: InvoiceBreakdownItem;
+}
+
 export interface InvoiceSummary {
   id: string;
   payment_method_id: string;
@@ -36,7 +48,8 @@ export interface InvoiceSummary {
   is_paid: boolean;
   paid_at: string | null;
   total: number;
-  transaction_count: number;
+  items_count: number;
+  breakdown?: InvoiceBreakdown;
 }
 
 export interface InvoiceDetail extends InvoiceSummary {
