@@ -34,7 +34,8 @@ export const TABLE_NAMES = [
 
 /**
  * Par chave/valor de controle interno (ex.: marcas de semeadura única).
- * NÃO faz parte de `TABLE_NAMES`: backup e "apagar dados" não enxergam `meta`.
+ * NÃO faz parte de `TABLE_NAMES`: o backup não enxerga `meta`; "apagar todos os
+ * dados" (settings.tsx) limpa `meta` à parte para o seed voltar a rodar.
  */
 export interface MetaEntry {
   key: string;

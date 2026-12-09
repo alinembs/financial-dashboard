@@ -488,11 +488,13 @@ function DangerZoneCard() {
     try {
       await db.transaction(
         "rw",
-        TABLE_NAMES.map((name) => db.table(name)),
+        [...TABLE_NAMES.map((name) => db.table(name)), db.meta],
         async () => {
           for (const name of TABLE_NAMES) {
             await db.table(name).clear();
           }
+          // Zera as marcas de seed: o próximo boot volta a criar Pix/Débito/Dinheiro.
+          await db.meta.clear();
         },
       );
       localStorage.removeItem(LAST_BACKUP_KEY);
