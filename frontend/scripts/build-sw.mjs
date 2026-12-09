@@ -12,6 +12,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { build } from "vite";
 import { generateSW } from "workbox-build";
 
 const frontendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -22,10 +23,31 @@ if (!existsSync(path.join(globDirectory, "index.html"))) {
   process.exit(1);
 }
 
+// Bundle auxiliar do worker (lembretes de vencimento), em IIFE clássico: o
+// sw.js do Workbox não é módulo, então o código extra entra por importScripts.
+// Precisa existir ANTES do generateSW para entrar no precache.
+await build({
+  configFile: false,
+  logLevel: "warn",
+  build: {
+    outDir: globDirectory,
+    emptyOutDir: false,
+    target: "es2020",
+    minify: "esbuild",
+    lib: {
+      entry: path.join(frontendDir, "src", "sw", "reminders-sw.ts"),
+      formats: ["iife"],
+      name: "FdRemindersSw",
+      fileName: () => "sw-reminders.js",
+    },
+  },
+});
+
 const { count, size, warnings } = await generateSW({
   globDirectory,
   globPatterns: ["**/*.{js,css,html,svg,png,ico,webmanifest,woff2}"],
   swDest: path.join(globDirectory, "sw.js"),
+  importScripts: ["sw-reminders.js"],
   // Qualquer rota do roteador cai na shell quando offline.
   navigateFallback: "/index.html",
   navigateFallbackDenylist: [/^\/api\//],
