@@ -105,7 +105,7 @@ describe("listPaymentMethods", () => {
 });
 
 describe("updatePaymentMethod", () => {
-  it("404 quando não existe e 403 quando é padrão", async () => {
+  it("404 quando não existe e atualiza forma padrão mantendo is_default", async () => {
     const db = newDb();
 
     await expect(updatePaymentMethod(db, uid(), { name: "x" })).rejects.toMatchObject({
@@ -124,9 +124,15 @@ describe("updatePaymentMethod", () => {
       credit_limit_cents: null,
       created_at: TS,
     });
-    await expect(updatePaymentMethod(db, id, { name: "x" })).rejects.toMatchObject({
-      status: 403,
-    });
+    await createPaymentMethod(db, { name: "Abacate", type: "pix" });
+
+    const row = await updatePaymentMethod(db, id, { name: "Espécie" });
+    expect(row).toMatchObject({ name: "Espécie", is_default: true });
+
+    // ordenação is_default DESC, name continua valendo
+    const rows = await listPaymentMethods(db);
+    expect(rows.map((r) => r.name)).toEqual(["Espécie", "Abacate"]);
+    expect((await db.payment_methods.get(id))?.is_default).toBe(true);
   });
 
   it("ao mudar closing_day move só transações de faturas não pagas", async () => {
@@ -231,6 +237,52 @@ describe("updatePaymentMethod", () => {
 });
 
 describe("deletePaymentMethod", () => {
+  it("exclui uma forma padrão sem transações", async () => {
+    const db = newDb();
+    const id = uid();
+    await db.payment_methods.add({
+      id,
+      name: "Dinheiro",
+      type: "cash",
+      color: null,
+      is_default: true,
+      closing_day: null,
+      due_day: null,
+      credit_limit_cents: null,
+      created_at: TS,
+    });
+
+    await deletePaymentMethod(db, id);
+
+    expect(await db.payment_methods.count()).toBe(0);
+  });
+
+  it("rejeita com 409 quando a forma padrão tem transações vinculadas", async () => {
+    const db = newDb();
+    const id = uid();
+    await db.payment_methods.add({
+      id,
+      name: "Pix",
+      type: "pix",
+      color: null,
+      is_default: true,
+      closing_day: null,
+      due_day: null,
+      credit_limit_cents: null,
+      created_at: TS,
+    });
+    await createTransaction(db, {
+      type: "single",
+      description: "Compra",
+      amount: 10,
+      date: "2026-03-04",
+      payment_method_id: id,
+    });
+
+    await expect(deletePaymentMethod(db, id)).rejects.toMatchObject({ status: 409 });
+    expect(await db.payment_methods.count()).toBe(1);
+  });
+
   it("rejeita com 409 quando há transações vinculadas e não altera nada", async () => {
     const db = newDb();
     const pm = await card(db);

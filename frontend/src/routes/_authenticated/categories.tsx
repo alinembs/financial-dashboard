@@ -434,26 +434,23 @@ function PaymentRow({
             )}
           </div>
           <div className="ml-auto flex gap-2">
-            {item.is_default ? (
+            {item.is_default && (
               <span className="border border-border-brut px-2 py-0.5 font-mono text-[10px] uppercase text-text-muted">
                 Padrão
               </span>
-            ) : (
-              <>
-                <button
-                  onClick={() => {
-                    setDraft(item);
-                    setEditing(true);
-                  }}
-                  className="brut-btn-secondary !px-2 !py-1 text-xs"
-                >
-                  Editar
-                </button>
-                <button onClick={onDelete} className="brut-btn-destructive !px-2 !py-1 text-xs">
-                  Excluir
-                </button>
-              </>
             )}
+            <button
+              onClick={() => {
+                setDraft(item);
+                setEditing(true);
+              }}
+              className="brut-btn-secondary !px-2 !py-1 text-xs"
+            >
+              Editar
+            </button>
+            <button onClick={onDelete} className="brut-btn-destructive !px-2 !py-1 text-xs">
+              Excluir
+            </button>
           </div>
         </>
       )}

@@ -56,11 +56,15 @@ function toApiError(err: unknown): LocalApiError {
 
 let bootPromise: Promise<void> | null = null;
 
+/** Marca persistente (tabela `meta`) de que as formas padrão já foram semeadas. */
+export const PAYMENT_METHODS_SEED_KEY = "seed.payment_methods";
+
 /**
  * Inicialização idempotente executada antes da primeira operação no banco:
  * 1. Pede persistência ao navegador.
- * 2. Se categorias/formas de pagamento/categorias de receita estiverem vazias,
- *    semeia padrões básicos (importar backup substitui tudo).
+ * 2. Se categorias/categorias de receita estiverem vazias, semeia padrões
+ *    básicos. As formas de pagamento padrão têm semeadura única por banco
+ *    (marca em `meta`), então excluí-las não as traz de volta.
  * 3. Garante ocorrências de assinaturas até mês atual + 12.
  */
 export function ensureLocalReady(targetDb: FinanceDB = db): Promise<void> {
@@ -77,10 +81,11 @@ export function ensureLocalReady(targetDb: FinanceDB = db): Promise<void> {
 async function initDb(targetDb: FinanceDB): Promise<void> {
   await requestPersistentStorage();
 
-  const [catCount, pmCount, incCatCount] = await Promise.all([
+  const [catCount, pmCount, incCatCount, pmSeeded] = await Promise.all([
     targetDb.categories.count(),
     targetDb.payment_methods.count(),
     targetDb.income_categories.count(),
+    targetDb.meta.get(PAYMENT_METHODS_SEED_KEY),
   ]);
 
   const now = new Date().toISOString();
@@ -96,12 +101,18 @@ async function initDb(targetDb: FinanceDB): Promise<void> {
     ]);
   }
 
-  if (pmCount === 0) {
-    await targetDb.payment_methods.bulkAdd([
-      { id: crypto.randomUUID(), name: "Pix", type: "pix", color: "#10B981", is_default: true, closing_day: null, due_day: null, credit_limit_cents: null, created_at: now },
-      { id: crypto.randomUUID(), name: "Débito", type: "debit", color: "#3B82F6", is_default: true, closing_day: null, due_day: null, credit_limit_cents: null, created_at: now },
-      { id: crypto.randomUUID(), name: "Dinheiro", type: "cash", color: "#F5D800", is_default: true, closing_day: null, due_day: null, credit_limit_cents: null, created_at: now },
-    ]);
+  // Formas de pagamento: semeadura única por banco. A marca em `meta` impede
+  // recriar Pix/Débito/Dinheiro depois que o usuário as excluir. Bancos antigos
+  // (com métodos e sem marca) não ganham duplicatas — só recebem a marca.
+  if (!pmSeeded) {
+    if (pmCount === 0) {
+      await targetDb.payment_methods.bulkAdd([
+        { id: crypto.randomUUID(), name: "Pix", type: "pix", color: "#10B981", is_default: true, closing_day: null, due_day: null, credit_limit_cents: null, created_at: now },
+        { id: crypto.randomUUID(), name: "Débito", type: "debit", color: "#3B82F6", is_default: true, closing_day: null, due_day: null, credit_limit_cents: null, created_at: now },
+        { id: crypto.randomUUID(), name: "Dinheiro", type: "cash", color: "#F5D800", is_default: true, closing_day: null, due_day: null, credit_limit_cents: null, created_at: now },
+      ]);
+    }
+    await targetDb.meta.put({ key: PAYMENT_METHODS_SEED_KEY, value: now });
   }
 
   if (incCatCount === 0) {

@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createDb, requestPersistentStorage, type FinanceDB } from "./db";
+import { createDb, requestPersistentStorage, TABLE_NAMES, type FinanceDB, type MetaEntry } from "./db";
 import type { Invoice } from "./types";
 
 const TS = "2026-01-01T00:00:00.000Z";
@@ -48,6 +48,25 @@ describe("invoices — índice único [payment_method_id+ref_month]", () => {
     await expect(db.invoices.add(invoice(paymentMethodId, "2026-02"))).resolves.toBeTruthy();
     await expect(db.invoices.add(invoice(uid(), "2026-01"))).resolves.toBeTruthy();
     expect(await db.invoices.count()).toBe(3);
+  });
+});
+
+describe("version(2) — tabela meta", () => {
+  it("cria o store meta e mantém os stores existentes", async () => {
+    const db = newDb();
+    await db.open();
+
+    expect(db.tables.map((t) => t.name).sort()).toEqual(
+      [...TABLE_NAMES, "meta"].sort(),
+    );
+
+    const entry: MetaEntry = { key: "seed.payment_methods", value: "2026-01-01T00:00:00.000Z" };
+    await db.meta.put(entry);
+    expect(await db.meta.get(entry.key)).toEqual(entry);
+  });
+
+  it("meta não aparece em TABLE_NAMES (backup não vê a tabela)", () => {
+    expect(TABLE_NAMES as readonly string[]).not.toContain("meta");
   });
 });
 
