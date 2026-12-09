@@ -32,7 +32,17 @@ export const TABLE_NAMES = [
   "incomes",
 ] as const;
 
+/**
+ * Par chave/valor de controle interno (ex.: marcas de semeadura única).
+ * NÃO faz parte de `TABLE_NAMES`: backup e "apagar dados" não enxergam `meta`.
+ */
+export interface MetaEntry {
+  key: string;
+  value: string;
+}
+
 export class FinanceDB extends Dexie {
+  meta!: Table<MetaEntry, string>;
   categories!: Table<Category, string>;
   payment_methods!: Table<PaymentMethod, string>;
   transactions!: Table<Transaction, string>;
@@ -68,6 +78,26 @@ export class FinanceDB extends Dexie {
       income_categories: "id, name",
       incomes:
         "id, category_id, type, received_date, expected_date, recurrence_group_id, created_at",
+    });
+
+    // v2: tabela de marcas internas (sem upgrade() — só criação do store).
+    this.version(2).stores({
+      categories: "id, name",
+      payment_methods: "id, name, type",
+      transactions:
+        "id, date, type, category_id, payment_method_id, invoice_id, installment_group_id, " +
+        "subscription_group_id, [payment_method_id+date]",
+      invoices: "id, payment_method_id, ref_month, &[payment_method_id+ref_month]",
+      savings_goals: "id, status, target_date, created_at",
+      savings_transactions: "id, goal_id, type, date, created_at, [goal_id+date]",
+      physical_debtors: "id, status, due_date, created_at",
+      physical_debt_payments: "id, debtor_id, payment_date, created_at",
+      legal_debtors: "id, status, next_due_date, created_at",
+      legal_debt_payments: "id, legal_debtor_id, payment_date, created_at",
+      income_categories: "id, name",
+      incomes:
+        "id, category_id, type, received_date, expected_date, recurrence_group_id, created_at",
+      meta: "key",
     });
   }
 }

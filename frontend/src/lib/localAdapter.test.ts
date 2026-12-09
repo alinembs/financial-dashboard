@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it } from "vitest";
 import { FinanceDB } from "@/data/db";
-import { createLocalApi } from "./localAdapter";
+import { createLocalApi, ensureLocalReady } from "./localAdapter";
 
 const dbs: FinanceDB[] = [];
 function newApi() {
@@ -66,5 +66,41 @@ describe("localAdapter", () => {
     await expect(api.get("/invoices/nao-existe")).rejects.toMatchObject({
       response: { status: 404 },
     });
+  });
+});
+
+describe("semeadura única das formas de pagamento", () => {
+  it("banco com métodos e sem marca (instalação antiga) não ganha duplicatas e passa a ter a marca", async () => {
+    const { db } = newApi();
+    await db.payment_methods.add({
+      id: crypto.randomUUID(),
+      name: "Cartão antigo",
+      type: "credit_card",
+      color: null,
+      is_default: false,
+      closing_day: 5,
+      due_day: 12,
+      credit_limit_cents: null,
+      created_at: "2025-01-01T00:00:00.000Z",
+    });
+
+    await ensureLocalReady(db);
+
+    const rows = await db.payment_methods.toArray();
+    expect(rows.map((r) => r.name)).toEqual(["Cartão antigo"]);
+    expect(await db.meta.get("seed.payment_methods")).toBeTruthy();
+  });
+
+  it("não recria Pix/Débito/Dinheiro depois de excluídos", async () => {
+    const { db, api } = newApi();
+
+    const seeded = await api.get<Array<{ id: string; name: string }>>("/payment-methods");
+    expect(seeded.data.map((p) => p.name).sort()).toEqual(["Dinheiro", "Débito", "Pix"]);
+
+    for (const pm of seeded.data) await api.delete(`/payment-methods/${pm.id}`);
+    expect((await api.get("/payment-methods")).data).toHaveLength(0);
+
+    await ensureLocalReady(db);
+    expect((await api.get("/payment-methods")).data).toHaveLength(0);
   });
 });

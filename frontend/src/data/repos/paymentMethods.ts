@@ -11,7 +11,7 @@ import type { FinanceDB } from "../db";
 import type { PaymentMethod, PaymentMethodType } from "../types";
 import { assertCycle, type Cycle } from "../../domain/billing";
 import { fromCents, toCents } from "../../domain/shared";
-import { RepoError, badRequest, conflict, notFound } from "./errors";
+import { badRequest, conflict, notFound } from "./errors";
 import { recalculateOpenInvoices } from "./invoices";
 
 /** Tipos aceitos (mesmo enum dos validators da API). */
@@ -158,9 +158,6 @@ export async function updatePaymentMethod(
   return db.transaction("rw", db.payment_methods, db.invoices, db.transactions, async () => {
     const existing = await db.payment_methods.get(id);
     if (!existing) throw notFound("Payment method");
-    if (existing.is_default) {
-      throw new RepoError(403, "Cannot modify a default payment method");
-    }
 
     const type = data.type === undefined ? existing.type : assertType(data.type);
 
@@ -210,9 +207,6 @@ export async function deletePaymentMethod(db: FinanceDB, id: string): Promise<vo
   await db.transaction("rw", db.payment_methods, db.invoices, db.transactions, async () => {
     const existing = await db.payment_methods.get(id);
     if (!existing) throw notFound("Payment method");
-    if (existing.is_default) {
-      throw new RepoError(403, "Cannot modify a default payment method");
-    }
 
     const txCount = await db.transactions.where("payment_method_id").equals(id).count();
     if (txCount > 0) {
