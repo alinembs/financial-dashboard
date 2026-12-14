@@ -91,6 +91,42 @@ describe("localAdapter", () => {
     expect(cleared.data.resultado).toBeNull();
   });
 
+  it("PUT /financial-peace aceita reserva_meta_id e sugere a reserva", async () => {
+    const { db, api } = newApi();
+    const goalId = crypto.randomUUID();
+    await db.savings_goals.add({
+      id: goalId,
+      name: "Reserva",
+      description: null,
+      icon: null,
+      color: null,
+      target_amount_cents: 1000000,
+      current_amount_cents: 250000,
+      target_date: null,
+      status: "active",
+      auto_contribution: false,
+      auto_amount_cents: null,
+      auto_frequency: null,
+      auto_next_date: null,
+      created_at: "2026-01-01T00:00:00.000Z",
+      updated_at: "2026-01-01T00:00:00.000Z",
+    });
+
+    const saved = await api.put<{
+      settings: { reserva_meta_id: string | null };
+      sugestoes: { reservaMeta: { id: string; name: string } | null };
+      efetivo: { reservaEmergenciaAtualCents: { valorCents: number | null; origem: string } };
+    }>("/financial-peace", { reserva_meta_id: goalId });
+
+    expect(saved.status).toBe(200);
+    expect(saved.data.settings.reserva_meta_id).toBe(goalId);
+    expect(saved.data.sugestoes.reservaMeta).toEqual({ id: goalId, name: "Reserva" });
+    expect(saved.data.efetivo.reservaEmergenciaAtualCents).toEqual({
+      valorCents: 250000,
+      origem: "sugerido",
+    });
+  });
+
   it("PUT /financial-peace rejeita valor inválido com 400", async () => {
     const { api } = newApi();
     await expect(

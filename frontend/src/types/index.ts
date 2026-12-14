@@ -2,6 +2,7 @@ export type { FinancialPeaceSettings } from "../data/types";
 export type {
   FinancialPeaceView,
   FinancialPeaceSugestoes,
+  FinancialPeaceMetaDisponivel,
 } from "../data/repos/financialPeace";
 export type {
   FinancialPeaceInput,

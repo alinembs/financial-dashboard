@@ -272,6 +272,7 @@ describe("financial_peace no backup", () => {
     investimento_mensal_atual_cents: null,
     reserva_emergencia_atual_cents: 3000000,
     patrimonio_investido_atual_cents: null,
+    reserva_meta_id: null,
     updated_at: TS,
   };
 
@@ -294,6 +295,29 @@ describe("financial_peace no backup", () => {
     const target = newDb();
     await importBackup(target, JSON.parse(JSON.stringify(exported)));
     expect(await target.financial_peace.toArray()).toEqual([row]);
+  });
+
+  it("reserva_meta_id string|null é aceito e campo ausente em backup antigo importa", async () => {
+    const metaId = uid();
+    const comMeta = fixture();
+    comMeta.data.financial_peace.push({ ...row, reserva_meta_id: metaId });
+    const dbA = newDb();
+    await expect(importBackup(dbA, comMeta)).resolves.toBeUndefined();
+    expect((await dbA.financial_peace.get("default"))?.reserva_meta_id).toBe(metaId);
+
+    const semMeta = fixture();
+    semMeta.data.financial_peace.push({ ...row, reserva_meta_id: null });
+    const dbB = newDb();
+    await expect(importBackup(dbB, semMeta)).resolves.toBeUndefined();
+    expect((await dbB.financial_peace.get("default"))?.reserva_meta_id).toBeNull();
+
+    const antigo = fixture();
+    const legacyRow = { ...row } as Record<string, unknown>;
+    delete legacyRow.reserva_meta_id;
+    antigo.data.financial_peace.push(legacyRow as unknown as typeof row);
+    const dbC = newDb();
+    await expect(importBackup(dbC, antigo)).resolves.toBeUndefined();
+    expect(await dbC.financial_peace.count()).toBe(1);
   });
 
   it("rejeita receita zero e campo negativo", async () => {

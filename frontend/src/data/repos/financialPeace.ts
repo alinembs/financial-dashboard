@@ -21,7 +21,7 @@ import {
   type FinancialPeaceResultado,
 } from "../../domain/financialPeace";
 import type { FinanceDB } from "../db";
-import type { FinancialPeaceSettings } from "../types";
+import type { FinancialPeaceSettings, SavingsGoalStatus } from "../types";
 import { badRequest } from "./errors";
 
 export interface FinancialPeaceSugestoes {
@@ -29,6 +29,15 @@ export interface FinancialPeaceSugestoes {
   receitaMesesConsiderados: string[];
   parcelaFinanciamentoCents: number;
   patrimonioInvestidoCents: number;
+  reservaEmergenciaAtualCents: number | null;
+  reservaMeta: { id: string; name: string } | null;
+}
+
+export interface FinancialPeaceMetaDisponivel {
+  id: string;
+  name: string;
+  current_amount_cents: number;
+  status: SavingsGoalStatus;
 }
 
 export interface FinancialPeaceView {
@@ -36,6 +45,7 @@ export interface FinancialPeaceView {
   sugestoes: FinancialPeaceSugestoes;
   efetivo: FinancialPeaceEfetivo;
   resultado: FinancialPeaceResultado | null;
+  metasDisponiveis: FinancialPeaceMetaDisponivel[];
 }
 
 const SETTINGS_ID = "default" as const;
@@ -49,7 +59,15 @@ function emptySettings(): FinancialPeaceSettings {
     investimento_mensal_atual_cents: null,
     reserva_emergencia_atual_cents: null,
     patrimonio_investido_atual_cents: null,
+    reserva_meta_id: null,
     updated_at: "",
+  };
+}
+
+function normalizeSettings(settings: FinancialPeaceSettings): FinancialPeaceSettings {
+  return {
+    ...settings,
+    reserva_meta_id: settings.reserva_meta_id ?? null,
   };
 }
 
@@ -62,10 +80,11 @@ function fieldValue(
   return { valorCents: null, origem: "vazio" };
 }
 
-async function computeSugestoes(
+async function computeDerived(
   db: FinanceDB,
   today: string,
-): Promise<FinancialPeaceSugestoes> {
+  reservaMetaId: string | null,
+): Promise<{ sugestoes: FinancialPeaceSugestoes; metasDisponiveis: FinancialPeaceMetaDisponivel[] }> {
   const currentMonth = yearMonthOf(today);
   const months = [3, 2, 1].map((offset) => addMonthsToYearMonth(currentMonth, -offset));
   const monthSet = new Set(months);
@@ -99,23 +118,45 @@ async function computeSugestoes(
       .map((debt) => debt.installment_amount_cents),
   );
 
+  const reservaMetaGoal =
+    reservaMetaId === null
+      ? null
+      : (savingsGoals.find((goal) => goal.id === reservaMetaId) ?? null);
+
   const patrimonioInvestidoCents = sumCents(
     savingsGoals
-      .filter((goal) => goal.status === "active")
+      .filter((goal) => goal.status === "active" && goal.id !== reservaMetaGoal?.id)
       .map((goal) => goal.current_amount_cents),
   );
 
-  return {
+  const metasDisponiveis = savingsGoals
+    .filter((goal) => goal.status === "active" || goal.status === "completed")
+    .map((goal) => ({
+      id: goal.id,
+      name: goal.name,
+      current_amount_cents: goal.current_amount_cents,
+      status: goal.status,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+
+  const sugestoes: FinancialPeaceSugestoes = {
     receitaMensalCents,
     receitaMesesConsiderados,
     parcelaFinanciamentoCents,
     patrimonioInvestidoCents,
+    reservaEmergenciaAtualCents: reservaMetaGoal?.current_amount_cents ?? null,
+    reservaMeta: reservaMetaGoal
+      ? { id: reservaMetaGoal.id, name: reservaMetaGoal.name }
+      : null,
   };
+
+  return { sugestoes, metasDisponiveis };
 }
 
 function buildView(
   settings: FinancialPeaceSettings,
   sugestoes: FinancialPeaceSugestoes,
+  metasDisponiveis: FinancialPeaceMetaDisponivel[],
 ): FinancialPeaceView {
   const efetivo: FinancialPeaceEfetivo = {
     receitaMensalCents: fieldValue(
@@ -136,7 +177,7 @@ function buildView(
     ),
     reservaEmergenciaAtualCents: fieldValue(
       settings.reserva_emergencia_atual_cents,
-      null,
+      sugestoes.reservaEmergenciaAtualCents,
     ),
     patrimonioInvestidoAtualCents: fieldValue(
       settings.patrimonio_investido_atual_cents,
@@ -161,18 +202,21 @@ function buildView(
             efetivo.patrimonioInvestidoAtualCents.valorCents ?? 0,
         });
 
-  return { settings, sugestoes, efetivo, resultado };
+  return { settings, sugestoes, efetivo, resultado, metasDisponiveis };
 }
 
 export async function getFinancialPeace(
   db: FinanceDB,
   today: string = todayLocal(),
 ): Promise<FinancialPeaceView> {
-  const [stored, sugestoes] = await Promise.all([
-    db.financial_peace.get(SETTINGS_ID),
-    computeSugestoes(db, today),
-  ]);
-  return buildView(stored ?? emptySettings(), sugestoes);
+  const stored = await db.financial_peace.get(SETTINGS_ID);
+  const settings = normalizeSettings(stored ?? emptySettings());
+  const { sugestoes, metasDisponiveis } = await computeDerived(
+    db,
+    today,
+    settings.reserva_meta_id ?? null,
+  );
+  return buildView(settings, sugestoes, metasDisponiveis);
 }
 
 const patchSchema = z.object({
@@ -182,6 +226,7 @@ const patchSchema = z.object({
   investimento_mensal_atual_cents: z.number().finite().int().min(0).nullable().optional(),
   reserva_emergencia_atual_cents: z.number().finite().int().min(0).nullable().optional(),
   patrimonio_investido_atual_cents: z.number().finite().int().min(0).nullable().optional(),
+  reserva_meta_id: z.string().min(1).nullable().optional(),
 });
 
 export type FinancialPeacePatch = z.infer<typeof patchSchema>;
@@ -195,14 +240,30 @@ export async function saveFinancialPeace(
   if (!parsed.success) throw badRequest("Dados inválidos", parsed.error.issues);
   const input = parsed.data;
 
-  const current = (await db.financial_peace.get(SETTINGS_ID)) ?? emptySettings();
+  if (typeof input.reserva_meta_id === "string") {
+    const goal = await db.savings_goals.get(input.reserva_meta_id);
+    if (!goal || goal.status === "cancelled") {
+      throw badRequest("Meta de reserva inválida");
+    }
+  }
+
+  const current = normalizeSettings(
+    (await db.financial_peace.get(SETTINGS_ID)) ?? emptySettings(),
+  );
   const next: FinancialPeaceSettings = {
     ...current,
     id: SETTINGS_ID,
     updated_at: new Date().toISOString(),
   };
 
-  const columns: Array<keyof FinancialPeacePatch> = [
+  const columns: Array<
+    | "receita_mensal_cents"
+    | "gastos_fixos_sem_financiamento_cents"
+    | "parcela_financiamento_cents"
+    | "investimento_mensal_atual_cents"
+    | "reserva_emergencia_atual_cents"
+    | "patrimonio_investido_atual_cents"
+  > = [
     "receita_mensal_cents",
     "gastos_fixos_sem_financiamento_cents",
     "parcela_financiamento_cents",
@@ -215,10 +276,17 @@ export async function saveFinancialPeace(
       next[column] = input[column] as number | null;
     }
   }
+  if (input.reserva_meta_id !== undefined) {
+    next.reserva_meta_id = input.reserva_meta_id;
+  }
 
   await db.financial_peace.put(next);
-  const sugestoes = await computeSugestoes(db, today);
-  return buildView(next, sugestoes);
+  const { sugestoes, metasDisponiveis } = await computeDerived(
+    db,
+    today,
+    next.reserva_meta_id ?? null,
+  );
+  return buildView(next, sugestoes, metasDisponiveis);
 }
 
 export type { FinancialPeaceField };
