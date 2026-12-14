@@ -228,6 +228,7 @@ function fixture(): BackupV1 {
           created_at: TS,
         },
       ],
+      financial_peace: [],
     },
   };
 }
@@ -259,6 +260,58 @@ describe("exportBackup / importBackup", () => {
     expect(second.data).toEqual(first.data);
     expect(third.data).toEqual(first.data);
     expect(Object.keys(third.data).sort()).toEqual(Object.keys(first.data).sort());
+  });
+});
+
+describe("financial_peace no backup", () => {
+  const row = {
+    id: "default" as const,
+    receita_mensal_cents: 500000,
+    gastos_fixos_sem_financiamento_cents: 120000,
+    parcela_financiamento_cents: null,
+    investimento_mensal_atual_cents: null,
+    reserva_emergencia_atual_cents: 3000000,
+    patrimonio_investido_atual_cents: null,
+    updated_at: TS,
+  };
+
+  it("backup antigo sem a chave financial_peace importa e deixa a tabela vazia", async () => {
+    const db = newDb();
+    const legacy = fixture();
+    delete (legacy.data as unknown as Record<string, unknown>).financial_peace;
+
+    await expect(importBackup(db, legacy)).resolves.toBeUndefined();
+    expect(await db.financial_peace.count()).toBe(0);
+  });
+
+  it("roundtrip com 1 linha preserva os dados", async () => {
+    const db = newDb();
+    await db.financial_peace.put(row);
+
+    const exported = await exportBackup(db);
+    expect(exported.data.financial_peace).toEqual([row]);
+
+    const target = newDb();
+    await importBackup(target, JSON.parse(JSON.stringify(exported)));
+    expect(await target.financial_peace.toArray()).toEqual([row]);
+  });
+
+  it("rejeita receita zero e campo negativo", async () => {
+    const db = newDb();
+
+    const zero = fixture();
+    zero.data.financial_peace.push({ ...row, receita_mensal_cents: 0 });
+    await expect(importBackup(db, zero)).rejects.toThrow(/receita_mensal_cents/);
+
+    const negative = fixture();
+    negative.data.financial_peace.push({ ...row, reserva_emergencia_atual_cents: -1 });
+    await expect(importBackup(db, negative)).rejects.toThrow(/reserva_emergencia_atual_cents/);
+
+    const fracional = fixture();
+    fracional.data.financial_peace.push({ ...row, gastos_fixos_sem_financiamento_cents: 10.5 });
+    await expect(importBackup(db, fracional)).rejects.toThrow(
+      /gastos_fixos_sem_financiamento_cents/,
+    );
   });
 });
 

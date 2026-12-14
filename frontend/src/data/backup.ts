@@ -259,6 +259,19 @@ const incomeSchema = z
   })
   .strict();
 
+const financialPeaceSchema = z
+  .object({
+    id: z.literal("default"),
+    receita_mensal_cents: positiveCents.nullable(),
+    gastos_fixos_sem_financiamento_cents: nullableCents,
+    parcela_financiamento_cents: nullableCents,
+    investimento_mensal_atual_cents: nullableCents,
+    reserva_emergencia_atual_cents: nullableCents,
+    patrimonio_investido_atual_cents: nullableCents,
+    updated_at: timestampSchema,
+  })
+  .strict();
+
 const entitySchemas = {
   categories: categorySchema,
   payment_methods: paymentMethodSchema,
@@ -272,6 +285,7 @@ const entitySchemas = {
   legal_debt_payments: legalDebtPaymentSchema,
   income_categories: incomeCategorySchema,
   incomes: incomeSchema,
+  financial_peace: financialPeaceSchema,
 } as const;
 
 // ── contrato do backup ───────────────────────────────────────────────────────
@@ -296,6 +310,7 @@ const backupDataSchema = z.object({
   legal_debt_payments: z.array(legalDebtPaymentSchema),
   income_categories: z.array(incomeCategorySchema),
   incomes: z.array(incomeSchema),
+  financial_peace: z.array(financialPeaceSchema).default([]),
 });
 
 export const backupV1Schema = z.object({

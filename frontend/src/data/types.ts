@@ -216,6 +216,23 @@ export interface Income {
   created_at: string;
 }
 
+// ── financial_peace ──────────────────────────────────────────────────────────
+
+/**
+ * Linha única (`id: "default"`) da Paz Financeira. Cada campo monetário é
+ * `number | null`: `null` = sem valor salvo (usa a sugestão ou vazio).
+ */
+export interface FinancialPeaceSettings {
+  id: "default";
+  receita_mensal_cents: number | null;
+  gastos_fixos_sem_financiamento_cents: number | null;
+  parcela_financiamento_cents: number | null;
+  investimento_mensal_atual_cents: number | null;
+  reserva_emergencia_atual_cents: number | null;
+  patrimonio_investido_atual_cents: number | null;
+  updated_at: string;
+}
+
 /** Mapa nome-da-tabela → tipo da entidade. */
 export interface FinanceDBTables {
   categories: Category;
@@ -230,6 +247,7 @@ export interface FinanceDBTables {
   legal_debt_payments: LegalDebtPayment;
   income_categories: IncomeCategory;
   incomes: Income;
+  financial_peace: FinancialPeaceSettings;
 }
 
 export type TableName = keyof FinanceDBTables;

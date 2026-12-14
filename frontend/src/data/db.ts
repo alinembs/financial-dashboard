@@ -1,6 +1,7 @@
 import Dexie, { type Table } from "dexie";
 import type {
   Category,
+  FinancialPeaceSettings,
   Income,
   IncomeCategory,
   Invoice,
@@ -30,6 +31,7 @@ export const TABLE_NAMES = [
   "legal_debt_payments",
   "income_categories",
   "incomes",
+  "financial_peace",
 ] as const;
 
 /**
@@ -56,6 +58,7 @@ export class FinanceDB extends Dexie {
   legal_debt_payments!: Table<LegalDebtPayment, string>;
   income_categories!: Table<IncomeCategory, string>;
   incomes!: Table<Income, string>;
+  financial_peace!: Table<FinancialPeaceSettings, string>;
 
   constructor(name: string = DB_NAME) {
     super(name);
@@ -99,6 +102,27 @@ export class FinanceDB extends Dexie {
       incomes:
         "id, category_id, type, received_date, expected_date, recurrence_group_id, created_at",
       meta: "key",
+    });
+
+    // v3: preferências da Paz Financeira (linha única, id "default").
+    this.version(3).stores({
+      categories: "id, name",
+      payment_methods: "id, name, type",
+      transactions:
+        "id, date, type, category_id, payment_method_id, invoice_id, installment_group_id, " +
+        "subscription_group_id, [payment_method_id+date]",
+      invoices: "id, payment_method_id, ref_month, &[payment_method_id+ref_month]",
+      savings_goals: "id, status, target_date, created_at",
+      savings_transactions: "id, goal_id, type, date, created_at, [goal_id+date]",
+      physical_debtors: "id, status, due_date, created_at",
+      physical_debt_payments: "id, debtor_id, payment_date, created_at",
+      legal_debtors: "id, status, next_due_date, created_at",
+      legal_debt_payments: "id, legal_debtor_id, payment_date, created_at",
+      income_categories: "id, name",
+      incomes:
+        "id, category_id, type, received_date, expected_date, recurrence_group_id, created_at",
+      meta: "key",
+      financial_peace: "id",
     });
   }
 }
