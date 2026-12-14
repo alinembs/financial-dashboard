@@ -268,6 +268,7 @@ const financialPeaceSchema = z
     investimento_mensal_atual_cents: nullableCents,
     reserva_emergencia_atual_cents: nullableCents,
     patrimonio_investido_atual_cents: nullableCents,
+    reserva_meta_id: nullableId.optional(),
     updated_at: timestampSchema,
   })
   .strict();

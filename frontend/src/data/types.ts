@@ -230,6 +230,11 @@ export interface FinancialPeaceSettings {
   investimento_mensal_atual_cents: number | null;
   reserva_emergencia_atual_cents: number | null;
   patrimonio_investido_atual_cents: number | null;
+  /**
+   * Meta de poupança marcada como reserva de emergência. Opcional no tipo
+   * apenas para aceitar linhas antigas gravadas sem o campo (lidas como null).
+   */
+  reserva_meta_id?: string | null;
   updated_at: string;
 }
 
