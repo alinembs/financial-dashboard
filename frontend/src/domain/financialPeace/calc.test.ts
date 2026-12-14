@@ -85,6 +85,44 @@ describe("calcularPazFinanceira — recomendações e aporte", () => {
     const tiny = calcularPazFinanceira({ receitaMensalCents: 1 });
     expect(tiny.diagnostico.reserva.mesesParaCompletarSemRendimento).toBeNull();
   });
+
+  it("R=333: arredondamento por centavo e sobra mínima", () => {
+    const r = calcularPazFinanceira({ receitaMensalCents: 333 });
+
+    expect(r.recomendacoes.tetoGastosFixosCents).toBe(167);
+    expect(r.recomendacoes.tetoFinanciamentoCents).toBe(100);
+    expect(r.recomendacoes.investimentoMensalIdealCents).toBe(67);
+    expect(Number.isInteger(r.recomendacoes.tetoGastosFixosCents)).toBe(true);
+    expect(Number.isInteger(r.recomendacoes.tetoFinanciamentoCents)).toBe(true);
+    expect(Number.isInteger(r.recomendacoes.investimentoMensalIdealCents)).toBe(true);
+    expect(r.recomendacoes.sobraMinimaGastosVariaveisCents).toBe(333 - 167 - 67);
+    expect(r.recomendacoes.sobraMinimaGastosVariaveisCents).toBe(99);
+  });
+
+  it("R=500001: arredondamento por centavo e sobra mínima", () => {
+    const r = calcularPazFinanceira({ receitaMensalCents: 500001 });
+
+    expect(r.recomendacoes.tetoGastosFixosCents).toBe(250001);
+    expect(r.recomendacoes.tetoFinanciamentoCents).toBe(150000);
+    expect(r.recomendacoes.investimentoMensalIdealCents).toBe(100000);
+    expect(r.recomendacoes.tetoGastosFixosCents).toBe(Math.round(0.5 * 500001));
+    expect(r.recomendacoes.tetoFinanciamentoCents).toBe(Math.round(0.3 * 500001));
+    expect(r.recomendacoes.investimentoMensalIdealCents).toBe(Math.round(0.2 * 500001));
+    expect(Number.isInteger(r.recomendacoes.tetoGastosFixosCents)).toBe(true);
+    expect(Number.isInteger(r.recomendacoes.tetoFinanciamentoCents)).toBe(true);
+    expect(Number.isInteger(r.recomendacoes.investimentoMensalIdealCents)).toBe(true);
+    expect(r.recomendacoes.sobraMinimaGastosVariaveisCents).toBe(500001 - 250001 - 100000);
+    expect(r.recomendacoes.sobraMinimaGastosVariaveisCents).toBe(150000);
+  });
+
+  it("R=1 e R=2: ideal arredondado é 0 e falta reserva -> meses null", () => {
+    for (const receita of [1, 2]) {
+      const r = calcularPazFinanceira({ receitaMensalCents: receita });
+      expect(r.recomendacoes.investimentoMensalIdealCents).toBe(0);
+      expect(r.diagnostico.reserva.faltaCents).toBeGreaterThan(0);
+      expect(r.diagnostico.reserva.mesesParaCompletarSemRendimento).toBeNull();
+    }
+  });
 });
 
 describe("calcularPazFinanceira — validação", () => {
