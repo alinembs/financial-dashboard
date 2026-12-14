@@ -43,6 +43,10 @@ function FinancialPeacePage() {
     saveMut.mutate({ [field]: null });
   }
 
+  function handleChangeReservaMeta(reservaMetaId: string | null) {
+    saveMut.mutate({ reserva_meta_id: reservaMetaId });
+  }
+
   return (
     <>
       <div className="sticky top-0 z-40 border-b-2 border-border-brut bg-bg-base px-4 py-3 md:px-6">
@@ -86,6 +90,7 @@ function FinancialPeacePage() {
               error={saveMut.error}
               onSave={handleSave}
               onUseSuggested={handleUseSuggested}
+              onChangeReservaMeta={handleChangeReservaMeta}
             />
 
             <FinancialPeaceDiagnostics resultado={peaceQ.data.resultado} />
