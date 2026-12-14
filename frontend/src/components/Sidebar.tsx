@@ -13,6 +13,7 @@ import {
   IconInvoices,
   IconMoon,
   IconMore,
+  IconPeace,
   IconSavings,
   IconSettings,
   IconSun,
@@ -33,6 +34,7 @@ const DESKTOP_ITEMS: NavItem[] = [
   { to: "/debts", label: "Dívidas", Icon: IconDebts, alertKey: "physical_debts_due_soon" },
   { to: "/savings", label: "Porquinhos", Icon: IconSavings, alertKey: "goals_near_completion" },
   { to: "/categories", label: "Cartões e Categorias", Icon: IconCategories },
+  { to: "/paz-financeira", label: "Paz financeira", Icon: IconPeace },
   { to: "/settings", label: "Ajustes", Icon: IconSettings, alertKey: "backup_reminder" },
 ];
 
@@ -46,6 +48,7 @@ const MOBILE_PRIMARY: NavItem[] = [
 const MOBILE_MORE: NavItem[] = [
   { to: "/savings", label: "Porquinhos", Icon: IconSavings, alertKey: "goals_near_completion" },
   { to: "/categories", label: "Cartões e Categorias", Icon: IconCategories },
+  { to: "/paz-financeira", label: "Paz financeira", Icon: IconPeace },
   { to: "/settings", label: "Ajustes e Backup", Icon: IconSettings, alertKey: "backup_reminder" },
 ];
 

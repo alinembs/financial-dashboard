@@ -13,6 +13,7 @@ import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedSavingsRouteImport } from './routes/_authenticated/savings'
+import { Route as AuthenticatedPazFinanceiraRouteImport } from './routes/_authenticated/paz-financeira'
 import { Route as AuthenticatedInvoicesRouteImport } from './routes/_authenticated/invoices'
 import { Route as AuthenticatedIncomeRouteImport } from './routes/_authenticated/income'
 import { Route as AuthenticatedDebtsRouteImport } from './routes/_authenticated/debts'
@@ -38,6 +39,12 @@ const AuthenticatedSavingsRoute = AuthenticatedSavingsRouteImport.update({
   path: '/savings',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedPazFinanceiraRoute =
+  AuthenticatedPazFinanceiraRouteImport.update({
+    id: '/paz-financeira',
+    path: '/paz-financeira',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedInvoicesRoute = AuthenticatedInvoicesRouteImport.update({
   id: '/invoices',
   path: '/invoices',
@@ -71,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/debts': typeof AuthenticatedDebtsRoute
   '/income': typeof AuthenticatedIncomeRoute
   '/invoices': typeof AuthenticatedInvoicesRoute
+  '/paz-financeira': typeof AuthenticatedPazFinanceiraRoute
   '/savings': typeof AuthenticatedSavingsRoute
   '/settings': typeof AuthenticatedSettingsRoute
 }
@@ -81,6 +89,7 @@ export interface FileRoutesByTo {
   '/debts': typeof AuthenticatedDebtsRoute
   '/income': typeof AuthenticatedIncomeRoute
   '/invoices': typeof AuthenticatedInvoicesRoute
+  '/paz-financeira': typeof AuthenticatedPazFinanceiraRoute
   '/savings': typeof AuthenticatedSavingsRoute
   '/settings': typeof AuthenticatedSettingsRoute
 }
@@ -93,6 +102,7 @@ export interface FileRoutesById {
   '/_authenticated/debts': typeof AuthenticatedDebtsRoute
   '/_authenticated/income': typeof AuthenticatedIncomeRoute
   '/_authenticated/invoices': typeof AuthenticatedInvoicesRoute
+  '/_authenticated/paz-financeira': typeof AuthenticatedPazFinanceiraRoute
   '/_authenticated/savings': typeof AuthenticatedSavingsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
 }
@@ -105,6 +115,7 @@ export interface FileRouteTypes {
     | '/debts'
     | '/income'
     | '/invoices'
+    | '/paz-financeira'
     | '/savings'
     | '/settings'
   fileRoutesByTo: FileRoutesByTo
@@ -115,6 +126,7 @@ export interface FileRouteTypes {
     | '/debts'
     | '/income'
     | '/invoices'
+    | '/paz-financeira'
     | '/savings'
     | '/settings'
   id:
@@ -126,6 +138,7 @@ export interface FileRouteTypes {
     | '/_authenticated/debts'
     | '/_authenticated/income'
     | '/_authenticated/invoices'
+    | '/_authenticated/paz-financeira'
     | '/_authenticated/savings'
     | '/_authenticated/settings'
   fileRoutesById: FileRoutesById
@@ -163,6 +176,13 @@ declare module '@tanstack/react-router' {
       path: '/savings'
       fullPath: '/savings'
       preLoaderRoute: typeof AuthenticatedSavingsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/paz-financeira': {
+      id: '/_authenticated/paz-financeira'
+      path: '/paz-financeira'
+      fullPath: '/paz-financeira'
+      preLoaderRoute: typeof AuthenticatedPazFinanceiraRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/invoices': {
@@ -209,6 +229,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedDebtsRoute: typeof AuthenticatedDebtsRoute
   AuthenticatedIncomeRoute: typeof AuthenticatedIncomeRoute
   AuthenticatedInvoicesRoute: typeof AuthenticatedInvoicesRoute
+  AuthenticatedPazFinanceiraRoute: typeof AuthenticatedPazFinanceiraRoute
   AuthenticatedSavingsRoute: typeof AuthenticatedSavingsRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
 }
@@ -219,6 +240,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedDebtsRoute: AuthenticatedDebtsRoute,
   AuthenticatedIncomeRoute: AuthenticatedIncomeRoute,
   AuthenticatedInvoicesRoute: AuthenticatedInvoicesRoute,
+  AuthenticatedPazFinanceiraRoute: AuthenticatedPazFinanceiraRoute,
   AuthenticatedSavingsRoute: AuthenticatedSavingsRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
 }

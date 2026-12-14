@@ -12,6 +12,7 @@ import { MonthOutflowsChart } from "@/components/charts/MonthOutflowsChart";
 import { NewTransactionModal } from "@/components/NewTransactionModal";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { NetWorthCard } from "@/components/ui/NetWorthCard";
+import { FinancialPeaceCard } from "@/components/financialPeace/FinancialPeaceCard";
 import {
   InstallmentsList,
   SubscriptionsList,
@@ -419,6 +420,9 @@ function Dashboard() {
             <MonthlyBar data={overview?.monthly_trend ?? []} />
           </Section>
         </div>
+
+        {/* Paz Financeira */}
+        <FinancialPeaceCard />
 
         {/* Patrimônio */}
         {overview && (
