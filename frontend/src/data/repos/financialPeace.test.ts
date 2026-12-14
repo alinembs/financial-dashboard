@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDb, type FinanceDB } from "../db";
 import type { Income, LegalDebtor, SavingsGoal } from "../types";
 import { getFinancialPeace, saveFinancialPeace } from "./financialPeace";
@@ -17,6 +17,7 @@ function newDb(): FinanceDB {
 }
 
 afterEach(async () => {
+  vi.useRealTimers();
   while (opened.length > 0) {
     const db = opened.pop()!;
     await db.delete();
@@ -126,6 +127,37 @@ describe("getFinancialPeace — sugestões", () => {
     expect(view.sugestoes.receitaMesesConsiderados).toEqual(["2026-03", "2026-05"]);
   });
 
+  it("média com resto: 3 meses somando 100001 -> 33334", async () => {
+    const db = newDb();
+    await db.incomes.bulkAdd([
+      income({ amount_cents: 33333, received_date: "2026-03-05" }),
+      income({ amount_cents: 33333, received_date: "2026-04-05" }),
+      income({ amount_cents: 33335, received_date: "2026-05-05" }),
+    ]);
+
+    const view = await getFinancialPeace(db, TODAY);
+
+    expect(view.sugestoes.receitaMesesConsiderados).toEqual([
+      "2026-03",
+      "2026-04",
+      "2026-05",
+    ]);
+    expect(view.sugestoes.receitaMensalCents).toBe(33334);
+  });
+
+  it("média com resto: 2 meses somando 100001 -> 50001 (Math.round)", async () => {
+    const db = newDb();
+    await db.incomes.bulkAdd([
+      income({ amount_cents: 50000, received_date: "2026-03-05" }),
+      income({ amount_cents: 50001, received_date: "2026-05-05" }),
+    ]);
+
+    const view = await getFinancialPeace(db, TODAY);
+
+    expect(view.sugestoes.receitaMesesConsiderados).toEqual(["2026-03", "2026-05"]);
+    expect(view.sugestoes.receitaMensalCents).toBe(50001);
+  });
+
   it("sem receita recebida: sugestão null e resultado null", async () => {
     const db = newDb();
     await db.incomes.add(
@@ -215,6 +247,24 @@ describe("saveFinancialPeace — override por campo", () => {
     });
     expect(second.settings.updated_at).not.toBe("");
     expect(first.settings.id).toBe("default");
+  });
+
+  it("updated_at muda entre dois saves e é ISO válido", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const db = newDb();
+
+    vi.setSystemTime(new Date("2026-06-15T10:00:00.000Z"));
+    const first = await saveFinancialPeace(db, { receita_mensal_cents: 500000 }, TODAY);
+    expect(first.settings.updated_at).toBe("2026-06-15T10:00:00.000Z");
+
+    vi.setSystemTime(new Date("2026-06-15T10:00:01.000Z"));
+    const second = await saveFinancialPeace(db, { receita_mensal_cents: 600000 }, TODAY);
+    expect(second.settings.updated_at).toBe("2026-06-15T10:00:01.000Z");
+
+    expect(second.settings.updated_at).not.toBe(first.settings.updated_at);
+    for (const value of [first.settings.updated_at, second.settings.updated_at]) {
+      expect(new Date(value).toISOString()).toBe(value);
+    }
   });
 
   it("campos sem sugestão viram 0 no cálculo quando vazios", async () => {
