@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "@tanstack/react-router";
 import { fmtBRL } from "@/lib/format";
 import type {
   FinancialPeaceEfetivoCampo,
@@ -15,7 +16,9 @@ export type FinancialPeacePatchKey =
   | "reserva_emergencia_atual_cents"
   | "patrimonio_investido_atual_cents";
 
-export type FinancialPeacePatchPayload = Partial<Record<FinancialPeacePatchKey, number | null>>;
+export type FinancialPeacePatchPayload = Partial<Record<FinancialPeacePatchKey, number | null>> & {
+  reserva_meta_id?: string | null;
+};
 
 type DraftMap = Record<FinancialPeacePatchKey, string>;
 
@@ -25,6 +28,7 @@ interface FinancialPeaceFormProps {
   error: unknown;
   onSave: (payload: FinancialPeacePatchPayload) => void;
   onUseSuggested: (field: FinancialPeacePatchKey) => void;
+  onChangeReservaMeta: (reservaMetaId: string | null) => void;
 }
 
 function centsToInputValue(cents: number | null): string {
@@ -122,8 +126,9 @@ export function FinancialPeaceForm({
   error,
   onSave,
   onUseSuggested,
+  onChangeReservaMeta,
 }: FinancialPeaceFormProps) {
-  const { settings, sugestoes, efetivo } = view;
+  const { settings, sugestoes, efetivo, metasDisponiveis } = view;
   const [draft, setDraft] = useState<DraftMap>(() => settingsToDraft(settings));
 
   useEffect(() => {
@@ -155,6 +160,9 @@ export function FinancialPeaceForm({
 
   const errorMessage = extractErrorMessage(error);
   const mesesLabel = formatMesesConsiderados(sugestoes);
+  const selectedMetaId = settings.reserva_meta_id ?? null;
+  const isUnavailableMeta =
+    selectedMetaId !== null && !metasDisponiveis.some((meta) => meta.id === selectedMetaId);
 
   return (
     <section className="brut-card p-4 md:p-5">
@@ -277,8 +285,75 @@ export function FinancialPeaceForm({
               className="brut-input"
               value={draft.reserva_emergencia_atual_cents}
               onChange={(e) => setField("reserva_emergencia_atual_cents", e.target.value)}
-              placeholder="0.00"
+              placeholder={
+                sugestoes.reservaEmergenciaAtualCents !== null
+                  ? (sugestoes.reservaEmergenciaAtualCents / 100).toFixed(2)
+                  : "0.00"
+              }
             />
+            <HybridBadge
+              campo={efetivo.reservaEmergenciaAtualCents}
+              suggestedCents={sugestoes.reservaEmergenciaAtualCents}
+              onUseSuggested={() => handleResetField("reserva_emergencia_atual_cents")}
+              isSaving={isSaving}
+            />
+
+            <div className="mt-3">
+              <label
+                htmlFor="fp-reserva-meta"
+                className="mb-1 block font-display text-xs font-bold uppercase text-text-muted"
+              >
+                Meta usada como reserva
+              </label>
+              <select
+                id="fp-reserva-meta"
+                className="brut-input disabled:opacity-60"
+                value={selectedMetaId ?? ""}
+                disabled={isSaving}
+                aria-invalid={isUnavailableMeta ? true : undefined}
+                aria-describedby="fp-reserva-meta-help"
+                onChange={(e) => {
+                  const nextId = e.target.value === "" ? null : e.target.value;
+                  onChangeReservaMeta(nextId);
+                }}
+              >
+                <option value="">Nenhuma</option>
+                {isUnavailableMeta && (
+                  <option value={selectedMetaId}>
+                    {sugestoes.reservaMeta
+                      ? `${sugestoes.reservaMeta.name} (cancelada)`
+                      : "Meta removida"}
+                  </option>
+                )}
+                {metasDisponiveis.map((meta) => (
+                  <option key={meta.id} value={meta.id}>
+                    {`${meta.name} · ${fmtBRL(meta.current_amount_cents / 100)}`}
+                  </option>
+                ))}
+              </select>
+
+              {isUnavailableMeta && (
+                <p className="mt-1 text-xs font-semibold text-accent-red">
+                  {sugestoes.reservaMeta
+                    ? 'Esta meta foi cancelada. Escolha outra ou selecione "Nenhuma".'
+                    : 'Esta meta foi removida. Escolha outra ou selecione "Nenhuma".'}
+                </p>
+              )}
+
+              <p id="fp-reserva-meta-help" className="mt-1 text-xs text-text-muted">
+                A meta escolhida deixa de contar no patrimônio investido sugerido.
+              </p>
+
+              {metasDisponiveis.length === 0 && selectedMetaId === null && (
+                <p className="mt-1 text-xs text-text-muted">
+                  Crie uma meta em{" "}
+                  <Link to="/savings" className="font-semibold underline text-text-primary">
+                    Porquinhos
+                  </Link>{" "}
+                  para usá-la como reserva.
+                </p>
+              )}
+            </div>
           </div>
 
           <div>
