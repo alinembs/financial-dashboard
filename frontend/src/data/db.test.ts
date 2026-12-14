@@ -70,6 +70,38 @@ describe("version(2) — tabela meta", () => {
   });
 });
 
+describe("version(3) — tabela financial_peace", () => {
+  it("cria o store financial_peace e TABLE_NAMES o contém", async () => {
+    const db = newDb();
+    await db.open();
+
+    expect(db.tables.map((t) => t.name)).toContain("financial_peace");
+    expect(TABLE_NAMES as readonly string[]).toContain("financial_peace");
+
+    const row = {
+      id: "default" as const,
+      receita_mensal_cents: 500000,
+      gastos_fixos_sem_financiamento_cents: null,
+      parcela_financiamento_cents: null,
+      investimento_mensal_atual_cents: null,
+      reserva_emergencia_atual_cents: null,
+      patrimonio_investido_atual_cents: null,
+      updated_at: TS,
+    };
+    await db.financial_peace.put(row);
+    expect(await db.financial_peace.get("default")).toEqual(row);
+  });
+
+  it("mantém os stores da v2", async () => {
+    const db = newDb();
+    await db.open();
+
+    expect(db.tables.map((t) => t.name).sort()).toEqual(
+      [...TABLE_NAMES, "meta"].sort(),
+    );
+  });
+});
+
 describe("requestPersistentStorage", () => {
   it("retorna false quando navigator.storage não existe", async () => {
     vi.stubGlobal("navigator", {});

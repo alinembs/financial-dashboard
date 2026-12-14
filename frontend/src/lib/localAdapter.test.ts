@@ -61,6 +61,43 @@ describe("localAdapter", () => {
     expect(summaryMar.data.total_spent).toBe(0);
   });
 
+  it("GET/PUT /financial-peace devolve a view e aplica override parcial", async () => {
+    const { api } = newApi();
+
+    const initial = await api.get<{
+      settings: { receita_mensal_cents: number | null };
+      resultado: unknown;
+    }>("/financial-peace");
+    expect(initial.status).toBe(200);
+    expect(initial.data.settings.receita_mensal_cents).toBeNull();
+    expect(initial.data.resultado).toBeNull();
+
+    const saved = await api.put<{
+      settings: { receita_mensal_cents: number | null };
+      efetivo: { receitaMensalCents: { valorCents: number | null; origem: string } };
+      resultado: { recomendacoes: { tetoGastosFixosCents: number } } | null;
+    }>("/financial-peace", { receita_mensal_cents: 500000 });
+    expect(saved.status).toBe(200);
+    expect(saved.data.settings.receita_mensal_cents).toBe(500000);
+    expect(saved.data.efetivo.receitaMensalCents).toEqual({
+      valorCents: 500000,
+      origem: "manual",
+    });
+    expect(saved.data.resultado?.recomendacoes.tetoGastosFixosCents).toBe(250000);
+
+    const cleared = await api.put<{ resultado: unknown }>("/financial-peace", {
+      receita_mensal_cents: null,
+    });
+    expect(cleared.data.resultado).toBeNull();
+  });
+
+  it("PUT /financial-peace rejeita valor inválido com 400", async () => {
+    const { api } = newApi();
+    await expect(
+      api.put("/financial-peace", { receita_mensal_cents: -1 }),
+    ).rejects.toMatchObject({ response: { status: 400 } });
+  });
+
   it("traduz RepoError para erro compatível com Axios (err.response.status)", async () => {
     const { api } = newApi();
     await expect(api.get("/invoices/nao-existe")).rejects.toMatchObject({

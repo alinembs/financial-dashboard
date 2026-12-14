@@ -1,3 +1,25 @@
+export type { FinancialPeaceSettings } from "../data/types";
+export type {
+  FinancialPeaceView,
+  FinancialPeaceSugestoes,
+} from "../data/repos/financialPeace";
+export type {
+  FinancialPeaceInput,
+  FinancialPeaceRecomendacoes,
+  FinancialPeaceAporte,
+  FinancialPeaceDiagnostico,
+  FinancialPeaceDiagnosticoGastosFixos,
+  FinancialPeaceDiagnosticoFinanciamento,
+  FinancialPeaceDiagnosticoInvestimentoMensal,
+  FinancialPeaceDiagnosticoReserva,
+  FinancialPeaceDiagnosticoPatrimonio,
+  FinancialPeaceResultado,
+  FinancialPeaceField,
+  FinancialPeaceOrigem,
+  FinancialPeaceEfetivoCampo,
+  FinancialPeaceEfetivo,
+} from "../domain/financialPeace";
+
 export interface User {
   id: string;
   email: string;

@@ -19,6 +19,7 @@ import * as dashboardRepo from "@/data/repos/dashboard";
 import * as savingsRepo from "@/data/repos/savings";
 import * as debtsRepo from "@/data/repos/debts";
 import * as incomesRepo from "@/data/repos/incomes";
+import * as financialPeaceRepo from "@/data/repos/financialPeace";
 
 export interface LocalRequestConfig {
   params?: Record<string, unknown>;
@@ -174,6 +175,19 @@ async function dispatch(
         };
       }
       return { status: 200, data: { ok: true } };
+    }
+
+    // ── Paz Financeira ────────────────────────────────────────────────────
+    if (resource === "financial-peace") {
+      if (method === "GET" && !id) {
+        return { status: 200, data: await financialPeaceRepo.getFinancialPeace(targetDb) };
+      }
+      if (method === "PUT" && !id) {
+        return {
+          status: 200,
+          data: await financialPeaceRepo.saveFinancialPeace(targetDb, payload),
+        };
+      }
     }
 
     // ── Dashboard ─────────────────────────────────────────────────────────
